@@ -15,7 +15,7 @@ static const Setting nukiSettings[] =
     {"NRTRY", "Number of retries if command failed", preference_command_nr_of_retries, SettingType::Int, 3, 0, 0, 10, "", SettingEffect::None},
     {"TRYDLY", "Delay between retries (milliseconds)", preference_command_retry_delay, SettingType::Int, 100, 0, 0, 10, "", SettingEffect::None},
     {"BLELNG", "Keep the bluetooth connection open after a command (seconds; 0 closes it right away, uses more battery of the Nuki device)", preference_ble_connection_linger, SettingType::Int, 0, 0, 0, 10, "", SettingEffect::RestartReconnect},
-    {"BLECHAL", "Ask the Nuki device for the challenge of the next command ahead (faster commands; tried on an Opener only)", preference_ble_challenge_ahead, SettingType::Bool, 0, 0, 0, 0, "", SettingEffect::RestartReconnect},
+    {"BLECHAL", "Ask the Nuki device for the challenge of the next command ahead (faster commands)", preference_ble_challenge_ahead, SettingType::Bool, 0, 0, 0, 0, "", SettingEffect::RestartReconnect},
     {"RSBC", "Restart if bluetooth beacons not received (seconds; -1 to disable)", preference_restart_ble_beacon_lost, SettingType::Int, 60, 0, 0, 10, "", SettingEffect::None},
     {"CONFPUB", "Publish Nuki configuration information", preference_conf_info_enabled, SettingType::Bool, 1, 0, 0, 0, "", SettingEffect::None},
     {"KPPUB", "Publish keypad entries information", preference_keypad_info_enabled, SettingType::Bool, 0, 0, 0, 0, "", SettingEffect::None},
