@@ -459,7 +459,8 @@ void NukiWrapper::checkQueries(const int64_t& ts, const uint8_t& queryCommands)
     if(_hassEnabled && _nukiConfigValid && _nukiAdvancedConfigValid && !_hassSetupCompleted)
     {
         _network->hassRefreshRequested();
-        _network->setupHASS(1, _nukiConfig.nukiId, (char*)_nukiConfig.name, _firmwareVersion.c_str(), _hardwareVersion.c_str(), hasDoorSensor(), hasKeypad());
+        std::string nukiName = name();
+        _network->setupHASS(1, _nukiConfig.nukiId, nukiName.data(), _firmwareVersion.c_str(), _hardwareVersion.c_str(), hasDoorSensor(), hasKeypad());
         _hassSetupCompleted = true;
     }
     if(_rssiPublishInterval > 0 && (_nextRssiTs == 0 || ts > _nextRssiTs))
@@ -1784,7 +1785,7 @@ NukiLock::NukiLock& NukiWrapper::nukiDevice()
 
 const std::string NukiWrapper::name() const
 {
-    return std::string((const char*)_nukiConfig.name);
+    return std::string((const char*)_nukiConfig.name, strnlen((const char*)_nukiConfig.name, sizeof(_nukiConfig.name)));
 }
 
 const std::string NukiWrapper::hardwareVersion() const
