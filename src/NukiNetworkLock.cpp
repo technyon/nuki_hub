@@ -906,7 +906,7 @@ void NukiNetworkLock::publishConfig(const NukiLock::Config &config)
     memcpy(_nukiName, config.name, sizeof(config.name));
 
     json["nukiID"] = uidString;
-    json["name"] = config.name;
+    json["name"] = _nukiName;
     //json["latitude"] = config.latitude;
     //json["longitude"] = config.longitude;
     json["autoUnlatch"] = config.autoUnlatch;
