@@ -15,6 +15,15 @@ inline void timeOfDay(char* out, int hour, int minute)
     snprintf(out, 6, "%02d:%02d", hour, minute);
 }
 
+template<size_t N>
+void setName(JsonVariant json, const char* key, const unsigned char (&name)[N])
+{
+    char text[N + 1];
+    memcpy(text, name, N);
+    text[N] = '\0';
+    json[key] = text;
+}
+
 template<typename TEntry>
 void keypadEntry(const TEntry& entry, JsonVariant json, bool includeCode)
 {
@@ -27,7 +36,7 @@ void keypadEntry(const TEntry& entry, JsonVariant json, bool includeCode)
         json["code"] = entry.code;
     }
     json["enabled"] = entry.enabled;
-    json["name"] = entry.name;
+    setName(json, "name", entry.name);
     dateTime(dt, entry.dateCreatedYear, entry.dateCreatedMonth, entry.dateCreatedDay, entry.dateCreatedHour, entry.dateCreatedMin, entry.dateCreatedSec);
     json["dateCreated"] = dt;
     json["lockCount"] = entry.lockCount;
@@ -71,7 +80,7 @@ void authEntry(const TEntry& entry, JsonVariant json)
     json["authId"] = entry.authId;
     json["idType"] = entry.idType;
     json["enabled"] = entry.enabled;
-    json["name"] = entry.name;
+    setName(json, "name", entry.name);
     json["remoteAllowed"] = entry.remoteAllowed;
     dateTime(dt, entry.createdYear, entry.createdMonth, entry.createdDay, entry.createdHour, entry.createdMinute, entry.createdSecond);
     json["dateCreated"] = dt;

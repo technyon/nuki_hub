@@ -833,7 +833,7 @@ void NukiNetworkOpener::publishConfig(const NukiOpener::Config &config)
     memcpy(_nukiName, config.name, sizeof(config.name));
 
     json["nukiID"] = uidString;
-    json["name"] = config.name;
+    json["name"] = _nukiName;
     //json["latitude"] = config.latitude;
     //json["longitude"] = config.longitude;
     memset(str, 0, sizeof(str));

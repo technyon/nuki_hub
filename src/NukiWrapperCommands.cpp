@@ -130,7 +130,7 @@ void NukiWrapper::executeConfigUpdate(const char *value)
                     {
                         if(strlen(jsonchar) <= 32)
                         {
-                            if(strcmp((const char*)_nukiConfig.name, jsonchar) == 0)
+                            if(name() == jsonchar)
                             {
                                 jsonResult[basicKeys[i]] = "unchanged";
                             }

@@ -61,7 +61,7 @@ void NukiNetworkEntries::publishKeypad(const std::list<Nuki::KeypadEntry>& entri
             basePath = mqtt_topic_keypad;
             basePath.concat("/codes/");
             basePath.concat(slot.c_str());
-            jsonEntry["name_ha"] = entry.name;
+            NukiJson::setName(jsonEntry, "name_ha", entry.name);
             jsonEntry["index"] = index;
             serializeJson(jsonEntry, _buffer, _bufferSize);
             _nukiPublisher->publishString(basePath.c_str(), _buffer, true);
