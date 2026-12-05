@@ -6,6 +6,26 @@
 #include "Config.h"
 #include "util/NukiHelper.h"
 
+static void forgetDeletedKeypadCode(NukiCommandContext& d, uint16_t codeId)
+{
+    if(!codeId)
+    {
+        return;
+    }
+    auto it = d._keypadDeleted.begin();
+    while(it != d._keypadDeleted.end())
+    {
+        if(it->first == codeId)
+        {
+            it = d._keypadDeleted.erase(it);
+        }
+        else
+        {
+            ++it;
+        }
+    }
+}
+
 void NukiCommandCore::executeKeypadJsonCommand(NukiCommandContext& d, const char *value)
 {
     {
@@ -432,6 +452,7 @@ void NukiCommandCore::executeKeypadJsonCommand(NukiCommandContext& d, const char
                         if(result == Nuki::CmdResult::Success)
                         {
                             d._network->setKeypadRequestCodeId(d.nukiDevice().getLastKeypadCodeId());
+                            forgetDeletedKeypadCode(d, d.nukiDevice().getLastKeypadCodeId());
                         }
                         Log->print("Add keypad code: ");
                         NukiHelper::printCommandResult(result);
@@ -1293,6 +1314,10 @@ void NukiCommandCore::executeKeypadCommand(NukiCommandContext& d, const char *co
             {
                 return d.nukiDevice().addKeypadEntry(entry);
             });
+            if(result == Nuki::CmdResult::Success)
+            {
+                forgetDeletedKeypadCode(d, d.nukiDevice().getLastKeypadCodeId());
+            }
             Log->print("Add keypad code: ");
             NukiHelper::printCommandResult(result);
             d.updateKeypad(false);
