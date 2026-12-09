@@ -1075,7 +1075,13 @@ void WebCfgServer::initialize()
                     return res;
                 }
 
-                return buildConfirmHtml(request, resp, message, 3, true);
+                esp_err_t res = buildConfirmHtml(request, resp, message, 10, true);
+                if(restart)
+                {
+                    waitAndProcess(true, 3000);
+                    restartEsp(RestartReason::RequestedViaWebServer);
+                }
+                return res;
             }
 #endif
             else

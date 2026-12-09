@@ -246,9 +246,31 @@
             return;
         }
         const reader = new FileReader();
-        reader.onload = event => { $(input.dataset.fill).value = event.target.result; };
+        reader.onload = event => {
+            const target = $(input.dataset.fill);
+            target.value = event.target.result;
+            target.dispatchEvent(new Event('input'));
+        };
         reader.readAsText(input.files[0]);
     }));
+
+    const importJson = $('#importjson');
+    if (importJson) {
+        importJson.addEventListener('input', () => {
+            let config = {};
+            try {
+                config = JSON.parse(importJson.value) || {};
+            } catch (error) {
+                config = {};
+            }
+            $$('[data-import-key]', importJson.form).forEach(field => {
+                const key = field.dataset.importKey;
+                const dhcp = key == 'ipaddr' && 'dhcpena' in config && config.dhcpena != '0';
+                const value = dhcp ? 'DHCP' : config[key];
+                field.placeholder = value ? 'In the file: ' + value : '';
+            });
+        });
+    }
 
     const gpioOptions = $('#gpiooptions');
     if (gpioOptions) {

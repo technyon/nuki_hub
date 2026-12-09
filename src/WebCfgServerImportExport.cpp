@@ -14,7 +14,9 @@ esp_err_t WebCfgServer::buildImportExportHtml(PsychicRequest *request, PsychicRe
     response.print("<h3>Import configuration</h3>");
     response.print("<form method=\"post\" action=\"post\"><table>");
     response.print("<tr><td>Configuration file</td><td><input type=\"file\" id=\"importfile\" accept=\".json,application/json\" data-fill=\"#importjson\"></td></tr>");
-    response.print("<tr><td>Configuration JSON</td><td><textarea id=\"importjson\" name=\"importjson\"></textarea></td></tr></table>");
+    response.print("<tr><td>Configuration JSON</td><td><textarea id=\"importjson\" name=\"importjson\"></textarea></td></tr>");
+    response.print("<tr><td>Hostname for this hub</td><td><input type=\"text\" name=\"IMPHOSTNAME\" maxlength=\"100\" data-import-key=\"hostname\"></td></tr><tr><td>MQTT Nuki Hub path for this hub</td><td><input type=\"text\" name=\"IMPMQTTPATH\" maxlength=\"180\" data-import-key=\"mqttpath\"></td></tr><tr><td>Static IP address for this hub</td><td><input type=\"text\" name=\"IMPIPADDR\" maxlength=\"15\" data-import-key=\"ipaddr\"></td></tr></table>");
+    response.print("<p>Hostname, MQTT path and static IP address have to be unique on your network. Leave the three fields empty to take them from the file, as for a replacement of the hub the export came from. Fill them in when this hub runs next to that one.</p>");
     response.print("<input type=\"hidden\" name=\"page\" value=\"import\">");
     response.print("<div class=\"actions\"><input type=\"submit\" name=\"submit\" value=\"Import\"></div></form>");
     response.print("<h3>Export configuration</h3>");
@@ -54,17 +56,45 @@ bool WebCfgServer::processImport(PsychicRequest *request, PsychicResponse* resp,
 
         _importExport->importJson(doc);
 
+        const char* const overrides[][2] =
+        {
+            {"IMPHOSTNAME", preference_hostname},
+            {"IMPMQTTPATH", preference_mqtt_lock_path},
+            {"IMPIPADDR", preference_ip_address}
+        };
+        for(const auto& entry : overrides)
+        {
+            if(!request->hasParam(entry[0]))
+            {
+                continue;
+            }
+            String value = request->getParam(entry[0])->value();
+            value.trim();
+            if(value.length() == 0)
+            {
+                continue;
+            }
+            if(strcmp(entry[1], preference_ip_address) == 0)
+            {
+                IPAddress address;
+                if(!address.fromString(value))
+                {
+                    continue;
+                }
+            }
+            _preferences->putString(entry[1], value);
+        }
+
         configChanged = true;
     }
 
     if(configChanged)
     {
-        message = "Configuration saved, reboot is required to apply.";
-        _rebootRequired = true;
+        message = "Configuration imported. Nuki Hub restarts now to apply it; if its address changed, open the new address.";
     }
     else
     {
-        message = "Configuration saved and applied.";
+        message = "No configuration received, nothing changed.";
     }
 
     return configChanged;
