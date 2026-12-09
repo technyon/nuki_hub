@@ -243,6 +243,11 @@ bool NukiOpenerWrapper::checkPaired()
     if(_nukiOpener.pairNuki(idType) == NukiOpener::PairingResult::Success)
     {
         Log->println("Nuki opener paired");
+        if(!_forceId)
+        {
+            _preferences->remove(preference_nuki_id_opener);
+        }
+        _preferences->putInt(preference_opener_pin_status, (int)NukiPinState::NotConfigured);
         _network->publishBleAddress(_nukiOpener.getBleAddress().toString());
         return true;
     }
@@ -537,6 +542,7 @@ bool NukiOpenerWrapper::isPinValid()
 void NukiOpenerWrapper::setPin(const uint16_t pin)
 {
     _nukiOpener.saveSecurityPincode(pin);
+    _preferences->putInt(preference_opener_pin_status, (int)NukiPinState::NotConfigured);
 }
 
 const uint16_t NukiOpenerWrapper::getPin()
@@ -1434,7 +1440,7 @@ void NukiOpenerWrapper::notify(Nuki::EventType eventType)
     }
     else if(eventType == Nuki::EventType::ERROR_BAD_PIN)
     {
-        _preferences->putInt(preference_lock_pin_status, (int)NukiPinState::Invalid);
+        _preferences->putInt(preference_opener_pin_status, (int)NukiPinState::Invalid);
     }
     else if(eventType == Nuki::EventType::BLE_ERROR_ON_DISCONNECT)
     {
