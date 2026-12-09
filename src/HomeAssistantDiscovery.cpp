@@ -607,6 +607,7 @@ static const HassEntity lockEntities[] =
     {"switch", "auto_unlock", "Auto unlock", mqtt_topic_config_advanced_json, "", "", "config", mqtt_topic_config_action, HassAcl::Advanced, 12, -1, 0, {{"en", "true"}, {"pl_on", "{ \"autoUnLockDisabled\": \"0\"}"}, {"pl_off", "{ \"autoUnLockDisabled\": \"1\"}"}, {"val_tpl", "{{value_json.autoUnLockDisabled}}"}, {"stat_on", "0"}, {"stat_off", "1"}}},
     {"switch", "double_lock", "Double lock", mqtt_topic_config_basic_json, "", "", "config", mqtt_topic_config_action, HassAcl::Basic, 13, -1, 0, {{"en", "true"}, {"pl_on", "{ \"singleLock\": \"0\"}"}, {"pl_off", "{ \"singleLock\": \"1\"}"}, {"val_tpl", "{{value_json.singleLock}}"}, {"stat_on", "0"}, {"stat_off", "1"}}},
     {"sensor", "battery_level", "Battery level", mqtt_topic_battery_basic_json, "battery", "measurement", "diagnostic", nullptr, HassAcl::None, 0, -1, 0, {{"unit_of_meas", "%"}, {"val_tpl", "{{value_json.level}}"}}},
+    {"binary_sensor", "battery_charging", "Battery charging", mqtt_topic_battery_basic_json, "battery_charging", "", "diagnostic", nullptr, HassAcl::None, 0, -1, 0, {{"pl_on", "1"}, {"pl_off", "0"}, {"val_tpl", "{{value_json.charging}}"}}},
     {"number", "led_brightness", "LED brightness", mqtt_topic_config_basic_json, "", "", "config", mqtt_topic_config_action, HassAcl::Basic, 7, -1, 0, {{"en", "true"}, {"ic", "mdi:brightness-6"}, {"cmd_tpl", "{ \"ledBrightness\": \"{{ value }}\" }"}, {"val_tpl", "{{value_json.ledBrightness}}"}, {"min", "0"}, {"max", "5"}}},
     {"switch", "auto_unlatch", "Auto unlatch", mqtt_topic_config_basic_json, "", "", "config", mqtt_topic_config_action, HassAcl::Basic, 3, -1, 0, {{"en", "true"}, {"pl_on", "{ \"autoUnlatch\": \"1\"}"}, {"pl_off", "{ \"autoUnlatch\": \"0\"}"}, {"val_tpl", "{{value_json.autoUnlatch}}"}, {"stat_on", "1"}, {"stat_off", "0"}}},
     {"switch", "pairing_enabled", "Pairing enabled", mqtt_topic_config_basic_json, "", "", "config", mqtt_topic_config_action, HassAcl::Basic, 4, -1, 0, {{"en", "true"}, {"pl_on", "{ \"pairingEnabled\": \"1\"}"}, {"pl_off", "{ \"pairingEnabled\": \"0\"}"}, {"val_tpl", "{{value_json.pairingEnabled}}"}, {"stat_on", "1"}, {"stat_off", "0"}}},
@@ -696,7 +697,7 @@ static const HassEntity hubEntities[] =
 #ifndef CONFIG_IDF_TARGET_ESP32H2
     {"sensor", "wifi_signal_strength", "WIFI signal strength", mqtt_topic_wifi_rssi, "signal_strength", "measurement", "diagnostic", nullptr, HassAcl::None, 0, -1, 0, {{"unit_of_meas", "dBm"}}},
 #endif
-    {"binary_sensor", "mqtt_connected", "MQTT connected", mqtt_topic_mqtt_connection_state, "", "", "diagnostic", nullptr, HassAcl::None, 0, -1, 0, {{"pl_on", "online"}, {"pl_off", "offline"}, {"ic", "mdi:lan-connect"}}},
+    {"binary_sensor", "mqtt_connected", "MQTT connected", mqtt_topic_mqtt_connection_state, "connectivity", "", "diagnostic", nullptr, HassAcl::None, 0, -1, 0, {{"pl_on", "online"}, {"pl_off", "offline"}, {"ic", "mdi:lan-connect"}}},
     {"sensor", "network_device", "Network device", mqtt_topic_network_device, "", "", "diagnostic", nullptr, HassAcl::None, 0, -1, 0, {{"en", "true"}}},
     {"switch", "webserver", "Webserver enabled", mqtt_topic_webserver_state, "", "", "diagnostic", mqtt_topic_webserver_action, HassAcl::None, 0, -1, 0, {{"pl_on", "1"}, {"pl_off", "0"}, {"stat_on", "1"}, {"stat_off", "0"}}},
     {"sensor", "uptime", "Uptime", mqtt_topic_uptime, "duration", "", "diagnostic", nullptr, HassAcl::None, 0, -1, 0, {{"en", "true"}, {"unit_of_meas", "min"}}},
@@ -718,7 +719,6 @@ static const HassEntity deviceEntities[] =
     {"sensor", "firmware_version", "Firmware version", mqtt_topic_info_firmware_version, "", "", "diagnostic", nullptr, HassAcl::None, 0, -1, 0, {{"en", "true"}, {"ic", "mdi:counter"}}},
     {"sensor", "hardware_version", "Hardware version", mqtt_topic_info_hardware_version, "", "", "diagnostic", nullptr, HassAcl::None, 0, -1, 0, {{"en", "true"}, {"ic", "mdi:counter"}}},
     {"binary_sensor", "battery_low", "Battery low", mqtt_topic_battery_basic_json, "battery", "", "diagnostic", nullptr, HassAcl::None, 0, -1, 0, {{"pl_on", "1"}, {"pl_off", "0"}, {"val_tpl", "{{value_json.critical}}"}}},
-    {"binary_sensor", "battery_charging", "Battery charging", mqtt_topic_battery_basic_json, "battery", "", "diagnostic", nullptr, HassAcl::None, 0, -1, 0, {{"pl_on", "1"}, {"pl_off", "0"}, {"val_tpl", "{{value_json.charging}}"}}},
     {"sensor", "battery_voltage", "Battery voltage", mqtt_topic_battery_advanced_json, "voltage", "measurement", "diagnostic", nullptr, HassAcl::None, 0, -1, 0, {{"unit_of_meas", "V"}, {"val_tpl", "{{value_json.batteryVoltage}}"}}},
     {"sensor", "trigger", "Trigger", mqtt_topic_lock_trigger, "", "", "diagnostic", nullptr, HassAcl::None, 0, -1, 0, {{"en", "true"}}},
     {"button", "query_lockstate", "Query lock state", nullptr, "", "", "diagnostic", mqtt_topic_query_lockstate, HassAcl::None, 0, -1, 0, {{"en", "false"}, {"pl_prs", "1"}}},
@@ -730,6 +730,7 @@ static const HassEntity deviceEntities[] =
 static const HassEntity doorSensorEntity[] =
 {
     {"binary_sensor", "door_sensor", "Door sensor", mqtt_topic_lock_door_sensor_state, "door", "", "", nullptr, HassAcl::None, 0, -1, 0, {{"pl_on", "doorOpened"}, {"pl_off", "doorClosed"}, {"pl_not_avail", "unavailable"}}},
+    {"binary_sensor", "door_sensor_battery", "Door sensor battery", mqtt_topic_battery_basic_json, "battery", "", "diagnostic", nullptr, HassAcl::None, 0, -1, 0, {{"pl_on", "1"}, {"pl_off", "0"}, {"val_tpl", "{{value_json.doorSensorCritical}}"}}},
 };
 
 static const HassEntity keypadEntities[] =
@@ -756,6 +757,7 @@ static const char* const removedEntities[][2] =
     {"update", "nuki_hub_update"},
     {"sensor", "nuki_hub_ip"},
     {"binary_sensor", "door_sensor"},
+    {"binary_sensor", "door_sensor_battery"},
     {"sensor", "sound_level"},
     {"sensor", "last_action_authorization"},
     {"sensor", "keypad_status"},
@@ -922,6 +924,7 @@ void HomeAssistantDiscovery::publishHASSConfig(char *deviceType, const char *bas
     else
     {
         removeHASSConfigTopic((char*)"binary_sensor", (char*)"door_sensor", uidString);
+        removeHASSConfigTopic((char*)"binary_sensor", (char*)"door_sensor_battery", uidString);
     }
     if(publishAuthData)
     {
@@ -1005,7 +1008,7 @@ void HomeAssistantDiscovery::publishHASSDeviceConfig(char* deviceType, const cha
     publishConfig(path, json);
 
 
-    publishHassEntities(deviceEntities, 6, deviceType, baseTopic, name, uidString);
+    publishHassEntities(deviceEntities, 5, deviceType, baseTopic, name, uidString);
 
     if(_preferences->getBool(preference_official_hybrid_enabled, false) && strcmp(deviceType, "SmartLock") == 0)
     {
@@ -1022,7 +1025,7 @@ void HomeAssistantDiscovery::publishHASSDeviceConfig(char* deviceType, const cha
                          baseTopic,
                          hybridPath,
                          deviceType,
-                         "",
+                         "connectivity",
                          "",
                          "diagnostic",
                          "",
@@ -1037,7 +1040,7 @@ void HomeAssistantDiscovery::publishHASSDeviceConfig(char* deviceType, const cha
         removeHassTopic((char*)"binary_sensor", (char*)"hybrid_connected", uidString);
     }
 
-    publishHassEntities(deviceEntities + 6, HASS_COUNT(deviceEntities) - 6, deviceType, baseTopic, name, uidString);
+    publishHassEntities(deviceEntities + 5, HASS_COUNT(deviceEntities) - 5, deviceType, baseTopic, name, uidString);
 }
 
 void HomeAssistantDiscovery::publishHassEntities(const HassEntity* entities, size_t count, const char* deviceType, const char* baseTopic, const char* name, const char* uidString, const uint32_t* aclPrefs, const uint32_t* basicAclPrefs, const uint32_t* advancedAclPrefs)
@@ -1156,6 +1159,7 @@ void HomeAssistantDiscovery::publishHASSConfigAdditionalOpenerEntities(char *dev
     }
 
     publishHassEntities(openerEntities, sizeof(openerEntities) / sizeof(openerEntities[0]), deviceType, baseTopic, name, uidString, aclPrefs, basicOpenerConfigAclPrefs, advancedOpenerConfigAclPrefs);
+    removeHassTopic((char*)"binary_sensor", (char*)"battery_charging", uidString);
 
     JsonDocument json;
 
