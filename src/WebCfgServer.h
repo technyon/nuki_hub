@@ -133,6 +133,9 @@ private:
     std::vector<String> _ssidList;
     std::vector<int> _rssiList;
     String generateConfirmCode();
+    void storePendingApprovalRequest(PsychicRequest *request);
+    void restorePendingApprovalRequest(PsychicRequest *request, String& page);
+    void clearPendingApprovalRequest();
     String _confirmCode = "----";
 
     esp_err_t logoutSession(PsychicRequest *request, PsychicResponse* resp);
@@ -196,6 +199,9 @@ private:
     bool _duoEnabled = false;
     bool _bypassGPIO = false;
     bool _newBypass = false;
+    String _pendingApprovalBody;
+    String _pendingApprovalIP;
+    int64_t _pendingApprovalTs = 0;
     int _bypassGPIOHigh = -1;
     int _bypassGPIOLow = -1;
 };
