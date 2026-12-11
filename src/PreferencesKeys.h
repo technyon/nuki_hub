@@ -103,6 +103,7 @@
 #define preference_publish_debug_info (char*)"pubdbg"
 #define preference_enable_debug_mode (char*)"enadbg"
 #define preference_setup_hidden (char*)"stphid"
+#define preference_devices_chosen (char*)"devchosen"
 #define preference_ota_image_keep (char*)"otaimgkp"
 #define preference_official_hybrid_actions (char*)"hybridAct"
 #define preference_official_hybrid_retry (char*)"hybridRtry"
@@ -593,7 +594,7 @@ private:
         preference_cred_session_lifetime, preference_cred_session_lifetime_remember, preference_cred_session_lifetime_duo, preference_cred_session_lifetime_duo_remember,
         preference_cred_duo_approval, preference_cred_bypass_boot_btn_enabled, preference_cred_bypass_gpio_high, preference_cred_bypass_gpio_low, preference_publish_config,
         preference_config_from_mqtt, preference_totp_secret, preference_cred_session_lifetime_totp, preference_cred_session_lifetime_totp_remember, preference_bypass_secret,
-        preference_admin_secret, preference_ble_general_timeout, preference_ble_command_timeout, preference_force_hosted_update, preference_setup_hidden, preference_ota_image_keep
+        preference_admin_secret, preference_ble_general_timeout, preference_ble_command_timeout, preference_force_hosted_update, preference_setup_hidden, preference_ota_image_keep, preference_devices_chosen
     };
     std::vector<char*> _redact =
     {
@@ -615,7 +616,7 @@ private:
         preference_debug_connect, preference_debug_communication, preference_debug_readable_data, preference_debug_hex_data, preference_debug_command, preference_debug_mqtt_client,
         preference_lock_force_id, preference_lock_force_doorsensor, preference_lock_force_keypad, preference_opener_force_id, preference_opener_force_keypad, preference_mqtt_ssl_enabled,
         preference_hybrid_reboot_on_disconnect, preference_lock_gemini_enabled, preference_enable_debug_mode, preference_cred_duo_enabled, preference_cred_duo_approval,
-        preference_publish_config, preference_config_from_mqtt, preference_force_hosted_update
+        preference_publish_config, preference_config_from_mqtt, preference_force_hosted_update, preference_devices_chosen
     };
     std::vector<char*> _bytePrefs =
     {

@@ -36,19 +36,68 @@ static const Setting nukiSettings[] =
     {"REGAPP", "Lock: Nuki Bridge is running alongside Nuki Hub (needs re-pairing if changed)", preference_register_as_app, SettingType::Bool, 0, 0, 0, 0, "", SettingEffect::None},
     {"REGAPPOPN", "Opener: Nuki Bridge is running alongside Nuki Hub (needs re-pairing if changed)", preference_register_opener_as_app, SettingType::Bool, 0, 0, 0, 0, "", SettingEffect::None},
     {"LOCKENA", "Nuki Lock enabled", preference_lock_enabled, SettingType::Bool, 1, 0, 0, 0, "", SettingEffect::RestartReconnect},
-    {"OPENA", "Nuki Opener enabled", preference_opener_enabled, SettingType::Bool, 0, 0, 0, 0, "", SettingEffect::RestartReconnect},
+    {"OPENA", "Nuki Opener", preference_opener_enabled, SettingType::Bool, 0, 0, 0, 0, "", SettingEffect::RestartReconnect},
     {"ALMAX", "Max auth log entries (min 1, max 100)", preference_authlog_max_entries, SettingType::Int, MAX_AUTHLOG, 1, 100, 3, "id=\"inputmaxauthlog\"", SettingEffect::None},
     {"KPMAX", "Max keypad entries (min 1, max 200)", preference_keypad_max_entries, SettingType::Int, MAX_KEYPAD, 1, 200, 3, "id=\"inputmaxkeypad\"", SettingEffect::None, false, LOW_MEMORY_MAX_KEYPAD},
     {"TCMAX", "Max timecontrol entries (min 1, max 100)", preference_timecontrol_max_entries, SettingType::Int, MAX_TIMECONTROL, 1, 100, 3, "id=\"inputmaxtimecontrol\"", SettingEffect::None, false, LOW_MEMORY_MAX_TIMECONTROL},
     {"AUTHMAX", "Max authorization entries (min 1, max 100)", preference_auth_max_entries, SettingType::Int, MAX_AUTH, 1, 100, 3, "id=\"inputmaxauth\"", SettingEffect::None, false, LOW_MEMORY_MAX_AUTH},
     {"LCKFORCEID", "", preference_lock_force_id, SettingType::Bool, 0, 0, 0, 0, "", SettingEffect::None},
-    {"LCKFORCEKP", "Force Lock Keypad connected", preference_lock_force_keypad, SettingType::Bool, 0, 0, 0, 0, "", SettingEffect::None},
-    {"LCKFORCEDS", "Force Lock Doorsensor connected", preference_lock_force_doorsensor, SettingType::Bool, 0, 0, 0, 0, "", SettingEffect::None},
+    {"LCKFORCEKP", "Keypad on the lock", preference_lock_force_keypad, SettingType::Bool, 0, 0, 0, 0, "", SettingEffect::None},
+    {"LCKFORCEDS", "Door sensor on the lock", preference_lock_force_doorsensor, SettingType::Bool, 0, 0, 0, 0, "", SettingEffect::None},
     {"OPFORCEID", "", preference_opener_force_id, SettingType::Bool, 0, 0, 0, 0, "", SettingEffect::None},
-    {"OPFORCEKP", "Force Opener Keypad", preference_opener_force_keypad, SettingType::Bool, 0, 0, 0, 0, "", SettingEffect::None},
+    {"OPFORCEKP", "Keypad on the Opener", preference_opener_force_keypad, SettingType::Bool, 0, 0, 0, 0, "", SettingEffect::None},
 };
 
 static const size_t nukiSettingsCount = sizeof(nukiSettings) / sizeof(nukiSettings[0]);
+
+void WebCfgServer::printDeviceSelection(PsychicStreamResponse* response)
+{
+    const char* lockType = "none";
+    if(_preferences->getBool(preference_lock_enabled, true))
+    {
+        lockType = _preferences->getBool(preference_lock_gemini_enabled, false) ? "ultra" : "classic";
+    }
+    printDropDown(response, "LOCKTYPE", "Nuki Smart Lock <span class=\"tag\">reboot</span>", lockType,
+    {
+        {"classic", "1st to 4th generation, including Pro"},
+        {"ultra", "Ultra, Go or 5th generation"},
+        {"none", "None"}
+    }, "");
+    printSetting(response, nukiSettings, nukiSettingsCount, "OPENA");
+}
+
+void WebCfgServer::printAccessory(PsychicStreamResponse* response, const char* token, const char* description, bool forced, bool paired, bool detected)
+{
+    const char* automatic = "Automatic";
+    if(!paired)
+    {
+        automatic = "Automatic (known after pairing)";
+    }
+    else if(!forced)
+    {
+        automatic = detected ? "Automatic (detected)" : "Automatic (not detected)";
+    }
+    printDropDown(response, token, description, forced ? "1" : "0", {{"0", automatic}, {"1", "Always connected"}}, "");
+}
+
+esp_err_t WebCfgServer::buildDevicesHtml(PsychicRequest *request, PsychicResponse* resp)
+{
+    PsychicStreamResponse response(resp, "text/html");
+    response.beginSend();
+    buildHtmlHeader(&response);
+    response.print("<form method=\"post\" action=\"post\">");
+    response.print("<input type=\"hidden\" name=\"page\" value=\"savecfg\">");
+    response.print("<h3>Choose your Nuki devices</h3>");
+    response.print("<p>Pick what this Nuki Hub connects to. Settings that do not apply to your devices stay hidden. You can change this later under Nuki Configuration.</p>");
+    response.print("<table>");
+    printDeviceSelection(&response);
+    response.print("</table>");
+    response.print("<p>A keypad or door sensor needs no choice here: Nuki Hub reads them from the device after pairing and shows their settings then.</p>");
+    response.print("<div class=\"actions\"><input type=\"submit\" name=\"submit\" value=\"Save\"></div>");
+    response.print("</form>");
+    buildHtmlFooter(&response);
+    return response.endSend();
+}
 
 esp_err_t WebCfgServer::buildNukiConfigHtml(PsychicRequest *request, PsychicResponse* resp)
 {
@@ -61,9 +110,7 @@ esp_err_t WebCfgServer::buildNukiConfigHtml(PsychicRequest *request, PsychicResp
 
     response.print("<h3>Devices and pairing</h3>");
     response.print("<table>");
-    printSetting(&response, nukiSettings, nukiSettingsCount, "LOCKENA");
-    printCheckBox(&response, "GEMINIENA", "Nuki Smartlock Ultra/Go/5th gen enabled", _preferences->getBool(preference_lock_gemini_enabled, false), "");
-    printSetting(&response, nukiSettings, nukiSettingsCount, "OPENA");
+    printDeviceSelection(&response);
     if(_preferences->getBool(preference_lock_enabled, true) && !_preferences->getBool(preference_lock_gemini_enabled, false))
     {
         printSetting(&response, nukiSettings, nukiSettingsCount, "REGAPP");
@@ -77,15 +124,15 @@ esp_err_t WebCfgServer::buildNukiConfigHtml(PsychicRequest *request, PsychicResp
         char uidString[20];
         itoa(_preferences->getUInt(preference_nuki_id_lock, 0), uidString, 16);
         printCheckBox(&response, "LCKFORCEID", ((String)"Force Lock ID to current ID (" + uidString + ")").c_str(), _preferences->getBool(preference_lock_force_id, false), "");
-        printSetting(&response, nukiSettings, nukiSettingsCount, "LCKFORCEKP");
-        printSetting(&response, nukiSettings, nukiSettingsCount, "LCKFORCEDS");
+        printAccessory(&response, "LCKFORCEKP", "Keypad on the lock", _preferences->getBool(preference_lock_force_keypad, false), _nuki->isPaired(), _nuki->hasKeypad());
+        printAccessory(&response, "LCKFORCEDS", "Door sensor on the lock", _preferences->getBool(preference_lock_force_doorsensor, false), _nuki->isPaired(), _nuki->hasDoorSensor());
     }
     if(_nukiOpener != nullptr)
     {
         char uidString[20];
         itoa(_preferences->getUInt(preference_nuki_id_opener, 0), uidString, 16);
         printCheckBox(&response, "OPFORCEID", ((String)"Force Opener ID to current ID (" + uidString + ")").c_str(), _preferences->getBool(preference_opener_force_id, false), "");
-        printSetting(&response, nukiSettings, nukiSettingsCount, "OPFORCEKP");
+        printAccessory(&response, "OPFORCEKP", "Keypad on the Opener", _preferences->getBool(preference_opener_force_keypad, false), _nukiOpener->isPaired(), _nukiOpener->hasKeypad());
     }
     response.print("</table>");
 
@@ -1020,9 +1067,22 @@ void WebCfgServer::processNukiArgs(PsychicRequest *request, ProcessArgsState& st
         advancedOpenerConfigAclPrefs[21] = v ? 1 : 0;
     }
 
-    if(request->hasParam("GEMINIENA"))
+    if(request->hasParam("LOCKTYPE"))
     {
-        bool v = isParameterTrue(request, "GEMINIENA");
+        const String lockType = request->getParam("LOCKTYPE")->value();
+        const bool lockEnabled = lockType != "none";
+        if(_preferences->getBool(preference_lock_enabled, true) != lockEnabled)
+        {
+            _preferences->putBool(preference_lock_enabled, lockEnabled);
+            Log->println("Setting changed: LOCKENA");
+            state.restartServicesReconnect = true;
+        }
+        _preferences->putBool(preference_devices_chosen, true);
+    }
+
+    if(request->hasParam("GEMINIENA") || (request->hasParam("LOCKTYPE") && request->getParam("LOCKTYPE")->value() != "none"))
+    {
+        bool v = request->hasParam("LOCKTYPE") ? request->getParam("LOCKTYPE")->value() == "ultra" : isParameterTrue(request, "GEMINIENA");
         if(_preferences->getBool(preference_lock_gemini_enabled, false) != v)
         {
             _preferences->putBool(preference_lock_gemini_enabled, v);
