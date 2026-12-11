@@ -64,12 +64,15 @@ esp_err_t WebCfgServer::buildMqttConfigHtml(PsychicRequest *request, PsychicResp
     printSetting(&response, mqttSettings, mqttSettingsCount, "DISNONJSON");
     response.print("</table>");
 
-    response.print("<h3>Hybrid mode (official Nuki MQTT)</h3>");
-    response.print("<table>");
-    printCheckBox(&response, "OFFHYBRID", "Enable hybrid official MQTT and Nuki Hub setup", _preferences->getBool(preference_official_hybrid_enabled), "");
-    printCheckBox(&response, "HYBRIDACT", "Enable sending actions through official MQTT", _preferences->getBool(preference_official_hybrid_actions), "");
-    printSetting(&response, mqttSettings, mqttSettingsCount, "HYBRIDTIMER");
-    response.print("</table>");
+    if(_preferences->getBool(preference_lock_enabled, true))
+    {
+        response.print("<h3>Hybrid mode (official Nuki MQTT)</h3>");
+        response.print("<table>");
+        printCheckBox(&response, "OFFHYBRID", "Enable hybrid official MQTT and Nuki Hub setup", _preferences->getBool(preference_official_hybrid_enabled), "");
+        printCheckBox(&response, "HYBRIDACT", "Enable sending actions through official MQTT", _preferences->getBool(preference_official_hybrid_actions), "");
+        printSetting(&response, mqttSettings, mqttSettingsCount, "HYBRIDTIMER");
+        response.print("</table>");
+    }
 
     response.print("<h3>TLS</h3>");
     response.print("<table>");

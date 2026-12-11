@@ -93,6 +93,9 @@ private:
     esp_err_t buildStatusHtml(PsychicRequest *request, PsychicResponse* resp);
     esp_err_t buildAdvancedConfigHtml(PsychicRequest *request, PsychicResponse* resp);
     esp_err_t buildNukiConfigHtml(PsychicRequest *request, PsychicResponse* resp);
+    esp_err_t buildDevicesHtml(PsychicRequest *request, PsychicResponse* resp);
+    void printDeviceSelection(PsychicStreamResponse* response);
+    void printAccessory(PsychicStreamResponse* response, const char* token, const char* description, bool forced, bool paired, bool detected);
     esp_err_t buildGpioConfigHtml(PsychicRequest *request, PsychicResponse* resp);
 #ifndef CONFIG_IDF_TARGET_ESP32H2
     esp_err_t buildConfigureWifiHtml(PsychicRequest *request, PsychicResponse* resp);

@@ -759,6 +759,10 @@ void WebCfgServer::initialize()
             {
                 return buildNukiConfigHtml(request, resp);
             }
+            else if (value == "devices")
+            {
+                return buildDevicesHtml(request, resp);
+            }
             else if (value == "gpiocfg")
             {
                 return buildGpioConfigHtml(request, resp);
@@ -1556,12 +1560,12 @@ esp_err_t WebCfgServer::buildHtml(PsychicRequest *request, PsychicResponse* resp
     response.print("<div class=\"banner danger\">Running debug build, switch to release build as soon as possible</div>");
 #endif
 #ifndef NUKI_HUB_UPDATER
-    bool deviceEnabled = _preferences->getBool(preference_lock_enabled, true) || _preferences->getBool(preference_opener_enabled, false);
     bool devicePaired = (_nuki != nullptr && _nuki->isPaired()) || (_nukiOpener != nullptr && _nukiOpener->isPaired());
     bool loginSet = _preferences->getString(preference_cred_user, "").length() > 0;
-    const char* stepTitles[] = {"Connect an MQTT broker", "Enable your lock or opener", "Pair the device (hold its button until the ring lights up)", "Protect this configurator with a login"};
-    const char* stepPaths[] = {"/get?page=mqttconfig", "/get?page=nukicfg", "/get?page=nukicfg", "/get?page=cred"};
-    bool stepDone[] = {_brokerConfigured, deviceEnabled, devicePaired, loginSet};
+    bool devicesChosen = devicePaired || _preferences->getBool(preference_devices_chosen, false);
+    const char* stepTitles[] = {"Connect an MQTT broker", "Choose your Nuki devices", "Pair the device (hold its button until the ring lights up)", "Protect this configurator with a login"};
+    const char* stepPaths[] = {"/get?page=mqttconfig", "/get?page=devices", "/get?page=nukicfg", "/get?page=cred"};
+    bool stepDone[] = {_brokerConfigured, devicesChosen, devicePaired, loginSet};
     int hiddenSteps = _preferences->getInt(preference_setup_hidden, 0);
     bool showSetup = false;
     for(int i = 0; i < 4; i++)
