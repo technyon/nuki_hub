@@ -1388,6 +1388,13 @@ void WebCfgServer::storePendingApprovalRequest(PsychicRequest *request)
 {
     // The TOTP/Duo approval page only posts back the approval itself (totpkey/submit).
     // Keep the original form data so it can be applied once the operation is approved.
+    // A mistyped TOTP code or the Duo re-post is such an approval request (no "page"):
+    // it must not replace the stored form, otherwise the next valid code saves nothing.
+    if(request->hasParam("totpkey") || !request->hasParam("page"))
+    {
+        return;
+    }
+
     clearPendingApprovalRequest();
 
     if(request->method() != HTTP_POST || !request->contentType().startsWith("application/x-www-form-urlencoded"))
@@ -1395,8 +1402,9 @@ void WebCfgServer::storePendingApprovalRequest(PsychicRequest *request)
         return;
     }
 
+    // One pending form at a time, bound to the browser (remote) address that submitted it.
     _pendingApprovalBody = request->body();
-    _pendingApprovalIP = request->client()->localIP().toString();
+    _pendingApprovalIP = request->client()->remoteIP().toString();
     _pendingApprovalTs = espMillis();
 }
 
@@ -1407,7 +1415,7 @@ void WebCfgServer::restorePendingApprovalRequest(PsychicRequest *request, String
         return;
     }
 
-    if(_pendingApprovalIP != request->client()->localIP().toString() || espMillis() - _pendingApprovalTs > 300000)
+    if(_pendingApprovalIP != request->client()->remoteIP().toString() || espMillis() - _pendingApprovalTs > PENDING_APPROVAL_TIMEOUT_MS)
     {
         clearPendingApprovalRequest();
         return;
@@ -1464,9 +1472,40 @@ void WebCfgServer::restorePendingApprovalRequest(PsychicRequest *request, String
 
 void WebCfgServer::clearPendingApprovalRequest()
 {
-    _pendingApprovalBody = "";
-    _pendingApprovalIP = "";
     _pendingApprovalTs = 0;
+    // Release the memory: the stored form can contain passwords and PINs
+    _pendingApprovalBody = String();
+    _pendingApprovalIP = String();
+}
+
+void WebCfgServer::expirePendingApprovalRequest()
+{
+    // Called from the network task. The stored form is owned by the httpd task,
+    // so the actual clearing is queued as httpd work.
+    const int64_t ts = _pendingApprovalTs;
+    if(ts == 0 || espMillis() - ts <= PENDING_APPROVAL_TIMEOUT_MS || _psychicServer->server == nullptr)
+    {
+        return;
+    }
+    if(_pendingApprovalExpireQueued.exchange(true))
+    {
+        return;
+    }
+    if(httpd_queue_work(_psychicServer->server, expirePendingApprovalWork, this) != ESP_OK)
+    {
+        _pendingApprovalExpireQueued = false;
+    }
+}
+
+void WebCfgServer::expirePendingApprovalWork(void* arg)
+{
+    WebCfgServer* server = static_cast<WebCfgServer*>(arg);
+    const int64_t ts = server->_pendingApprovalTs;
+    if(ts != 0 && espMillis() - ts > PENDING_APPROVAL_TIMEOUT_MS)
+    {
+        server->clearPendingApprovalRequest();
+    }
+    server->_pendingApprovalExpireQueued = false;
 }
 
 String WebCfgServer::htmlEscape(const char* value)

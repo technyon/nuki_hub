@@ -60,6 +60,7 @@ public:
     ~WebCfgServer() = default;
 
     void initialize();
+    void expirePendingApprovalRequest();
 
 private:
     #ifndef NUKI_HUB_UPDATER
@@ -201,7 +202,10 @@ private:
     bool _newBypass = false;
     String _pendingApprovalBody;
     String _pendingApprovalIP;
-    int64_t _pendingApprovalTs = 0;
+    std::atomic<int64_t> _pendingApprovalTs{0};
+    std::atomic<bool> _pendingApprovalExpireQueued{false};
+    static constexpr int64_t PENDING_APPROVAL_TIMEOUT_MS = 300000;
+    static void expirePendingApprovalWork(void* arg);
     int _bypassGPIOHigh = -1;
     int _bypassGPIOLow = -1;
 };
