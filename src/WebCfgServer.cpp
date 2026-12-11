@@ -949,7 +949,11 @@ void WebCfgServer::initialize()
                             approved = true;
                         }
 
-                        if (!approved)
+                        if (approved)
+                        {
+                            restorePendingApprovalRequest(request, value);
+                        }
+                        else
                         {
                             int posttype = 3;
 
@@ -957,6 +961,8 @@ void WebCfgServer::initialize()
                             {
                                 posttype = 2;
                             }
+
+                            storePendingApprovalRequest(request);
 
                             if(useTOTP(request))
                             {
@@ -972,6 +978,7 @@ void WebCfgServer::initialize()
                     else
                     {
                         _importExport->_sessionsOpts[request->client()->localIP().toString() + "approve"] = false;
+                        restorePendingApprovalRequest(request, value);
                     }
                 }
             }
@@ -1375,6 +1382,91 @@ esp_err_t WebCfgServer::sendStatic(PsychicResponse* resp, const char* contentTyp
     resp->setContentType(contentType);
     resp->setContent(content, length);
     return resp->send();
+}
+
+void WebCfgServer::storePendingApprovalRequest(PsychicRequest *request)
+{
+    // The TOTP/Duo approval page only posts back the approval itself (totpkey/submit).
+    // Keep the original form data so it can be applied once the operation is approved.
+    clearPendingApprovalRequest();
+
+    if(request->method() != HTTP_POST || !request->contentType().startsWith("application/x-www-form-urlencoded"))
+    {
+        return;
+    }
+
+    _pendingApprovalBody = request->body();
+    _pendingApprovalIP = request->client()->localIP().toString();
+    _pendingApprovalTs = espMillis();
+}
+
+void WebCfgServer::restorePendingApprovalRequest(PsychicRequest *request, String& page)
+{
+    if(_pendingApprovalBody.length() == 0)
+    {
+        return;
+    }
+
+    if(_pendingApprovalIP != request->client()->localIP().toString() || espMillis() - _pendingApprovalTs > 300000)
+    {
+        clearPendingApprovalRequest();
+        return;
+    }
+
+    // Split the stored body first: forms send checkboxes twice (hidden "0" + checkbox "1"),
+    // so every occurrence has to be restored, not only the first one.
+    std::vector<std::pair<String, String>> stored;
+    size_t start = 0;
+    while(start < _pendingApprovalBody.length())
+    {
+        int end = _pendingApprovalBody.indexOf('&', start);
+        if(end < 0)
+        {
+            end = _pendingApprovalBody.length();
+        }
+        int equal = _pendingApprovalBody.indexOf('=', start);
+        if(equal < 0 || equal > end)
+        {
+            equal = end;
+        }
+        String rawName = _pendingApprovalBody.substring(start, equal);
+        String rawValue = equal + 1 < end ? _pendingApprovalBody.substring(equal + 1, end) : String();
+        if(rawName.length() > 0)
+        {
+            stored.emplace_back(rawName, rawValue);
+        }
+        start = end + 1;
+    }
+
+    // Parameters sent with the approval itself (e.g. totpkey) take precedence
+    std::vector<bool> skip;
+    skip.reserve(stored.size());
+    for(const auto& param : stored)
+    {
+        skip.push_back(request->hasParam(urlDecode(param.first.c_str()).c_str()));
+    }
+
+    for(size_t i = 0; i < stored.size(); i++)
+    {
+        if(!skip[i])
+        {
+            request->addParam(stored[i].first, stored[i].second, true, true);
+        }
+    }
+
+    clearPendingApprovalRequest();
+
+    if(request->hasParam("page"))
+    {
+        page = request->getParam("page")->value();
+    }
+}
+
+void WebCfgServer::clearPendingApprovalRequest()
+{
+    _pendingApprovalBody = "";
+    _pendingApprovalIP = "";
+    _pendingApprovalTs = 0;
 }
 
 String WebCfgServer::htmlEscape(const char* value)
