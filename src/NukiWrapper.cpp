@@ -499,6 +499,7 @@ void NukiWrapper::update(bool reboot)
     wdt_hal_write_protect_enable(&rtc_wdt_ctx);
 
     _paired = checkPaired();
+    _gpio->statusLed().reportPaired(StatusLed::Device::Lock, _paired);
     if (!_paired) return;
 
     int64_t ts = espMillis();
@@ -675,6 +676,7 @@ bool NukiWrapper::updateKeyTurnerState()
         {
             _nextLockStateUpdateTs = espMillis() + (_retryLockstateCount * 333);
             _network->publishAvailability(false);
+            _gpio->statusLed().reportReachable(StatusLed::Device::Lock, false);
         }
         if(_hasConnected)
         {
@@ -687,6 +689,7 @@ bool NukiWrapper::updateKeyTurnerState()
 
     _retryLockstateCount = 0;
     _network->publishAvailability(true);
+    _gpio->statusLed().reportReachable(StatusLed::Device::Lock, true);
 
     const NukiLock::LockState& lockState = _keyTurnerState.lockState;
 
@@ -725,6 +728,7 @@ bool NukiWrapper::updateKeyTurnerState()
     _network->publishKeyTurnerState(_keyTurnerState, _lastKeyTurnerState);
     _gpio->setPinOutput(_pinsHighWhenDoorOpen, _keyTurnerState.doorSensorState == NukiLock::DoorSensorState::DoorOpened ? HIGH : LOW);
     _gpio->setPinOutput(_pinsHighWhenDoorClosed, _keyTurnerState.doorSensorState == NukiLock::DoorSensorState::DoorClosed ? HIGH : LOW);
+    reportStatusLed();
 
     char lockStateStr[20];
     lockstateToString(lockState, lockStateStr);
@@ -1803,6 +1807,24 @@ const std::string NukiWrapper::hardwareVersion() const
 void NukiWrapper::disableWatchdog()
 {
     _restartBeaconTimeout = -1;
+}
+
+void NukiWrapper::reportStatusLed()
+{
+    using namespace NukiLock;
+
+    const LockState lockState = _keyTurnerState.lockState;
+    StatusLed::LockStatus status;
+    status.known = lockState != LockState::Undefined;
+    status.locked = lockState == LockState::Locked;
+    status.unlocked = lockState == LockState::Unlocked || lockState == LockState::Unlatched || lockState == LockState::UnlockedLnga;
+    status.motorRunning = lockState == LockState::Unlocking || lockState == LockState::Locking || lockState == LockState::Unlatching;
+    status.motorBlocked = lockState == LockState::MotorBlocked;
+    status.doorOpen = _keyTurnerState.doorSensorState == DoorSensorState::DoorOpened;
+    status.batteryCritical = NukiHelper::batteryCritical(_keyTurnerState.criticalBatteryState);
+    status.accessoryBatteryCritical = NukiHelper::keypadBatteryCritical(_keyTurnerState.accessoryBatteryState) ||
+                                      NukiHelper::doorSensorBatteryCritical(_keyTurnerState.accessoryBatteryState);
+    _gpio->statusLed().reportLockStatus(status);
 }
 
 void NukiWrapper::updateGpioOutputs()
