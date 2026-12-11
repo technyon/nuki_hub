@@ -77,7 +77,9 @@ esp_err_t WebCfgServer::buildWifiConnectHtml(PsychicRequest *request, PsychicRes
     response.print("<div class=\"card\"><h4>Set up a new hub</h4><p>Pick your Wi-Fi and enter its password. The hub reboots and is then reachable on your network.</p><div class=\"actions\"><button type=\"button\" class=\"primary\" data-next>Continue</button></div></div>");
 #ifndef NUKI_HUB_UPDATER
     response.print("<div class=\"card\"><h4>Restore a backup</h4><p>Upload a settings export from another Nuki Hub. Wi-Fi settings and pairing data in the export are restored too.</p>");
-    response.print("<form method=\"post\" action=\"post\"><table><tr><td>Configuration file</td><td><input type=\"file\" id=\"importfile\" accept=\".json,application/json\" data-fill=\"#importjson\"></td></tr></table>");
+    response.print("<form method=\"post\" action=\"post\"><table><tr><td>Configuration file</td><td><input type=\"file\" id=\"importfile\" accept=\".json,application/json\" data-fill=\"#importjson\"></td></tr>");
+    response.print("<tr><td>Hostname for this hub</td><td><input type=\"text\" name=\"IMPHOSTNAME\" maxlength=\"100\" data-import-key=\"hostname\"></td></tr><tr><td>MQTT Nuki Hub path for this hub</td><td><input type=\"text\" name=\"IMPMQTTPATH\" maxlength=\"180\" data-import-key=\"mqttpath\"></td></tr><tr><td>Static IP address for this hub</td><td><input type=\"text\" name=\"IMPIPADDR\" maxlength=\"15\" data-import-key=\"ipaddr\"></td></tr></table>");
+    response.print("<p>Hostname, MQTT path and static IP address have to be unique on your network. Leave the three fields empty to take them from the file, as for a replacement of the hub the export came from. Fill them in when this hub runs next to that one.</p>");
     response.print("<textarea id=\"importjson\" name=\"importjson\" hidden></textarea>");
     response.print("<input type=\"hidden\" name=\"page\" value=\"import\">");
     response.print("<div class=\"actions\"><input type=\"submit\" name=\"submit\" value=\"Restore\"></div></form></div>");
