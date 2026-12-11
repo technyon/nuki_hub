@@ -266,6 +266,11 @@ bool NukiWrapper::checkPaired()
     if(_nukiLock.pairNuki(idType) == Nuki::PairingResult::Success)
     {
         Log->println("Nuki paired");
+        if(!_forceId)
+        {
+            _preferences->remove(preference_nuki_id_lock);
+        }
+        _preferences->putInt(preference_lock_pin_status, (int)NukiPinState::NotConfigured);
         _network->publishBleAddress(_nukiLock.getBleAddress().toString());
         return true;
     }
@@ -596,11 +601,13 @@ const bool NukiWrapper::isPinValid()
 void NukiWrapper::setPin(const uint16_t pin)
 {
     _nukiLock.saveSecurityPincode(pin);
+    _preferences->putInt(preference_lock_pin_status, (int)NukiPinState::NotConfigured);
 }
 
 void NukiWrapper::setUltraPin(const uint32_t pin)
 {
     _nukiLock.saveUltraPincode(pin);
+    _preferences->putInt(preference_lock_pin_status, (int)NukiPinState::NotConfigured);
 }
 
 const uint16_t NukiWrapper::getPin()

@@ -669,6 +669,14 @@ JsonDocument ImportExport::importJson(JsonDocument &doc)
         {
             continue;
         }
+        if(doc["secretKeyKLock"].isNull() && (strcmp(key, preference_nuki_id_lock) == 0 || strcmp(key, preference_lock_pin_status) == 0))
+        {
+            continue;
+        }
+        if(doc["secretKeyKOpener"].isNull() && (strcmp(key, preference_nuki_id_opener) == 0 || strcmp(key, preference_opener_pin_status) == 0))
+        {
+            continue;
+        }
         if(std::find(boolPrefs.begin(), boolPrefs.end(), key) != boolPrefs.end())
         {
             if (doc[key].as<String>().length() > 0)
