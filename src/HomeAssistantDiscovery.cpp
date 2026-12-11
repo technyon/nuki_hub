@@ -718,7 +718,7 @@ static const HassEntity deviceEntities[] =
 {
     {"sensor", "firmware_version", "Firmware version", mqtt_topic_info_firmware_version, "", "", "diagnostic", nullptr, HassAcl::None, 0, -1, 0, {{"en", "true"}, {"ic", "mdi:counter"}}},
     {"sensor", "hardware_version", "Hardware version", mqtt_topic_info_hardware_version, "", "", "diagnostic", nullptr, HassAcl::None, 0, -1, 0, {{"en", "true"}, {"ic", "mdi:counter"}}},
-    {"binary_sensor", "battery_low", "Battery low", mqtt_topic_battery_basic_json, "battery", "", "diagnostic", nullptr, HassAcl::None, 0, -1, 0, {{"pl_on", "1"}, {"pl_off", "0"}, {"val_tpl", "{{value_json.critical}}"}}},
+    {"binary_sensor", "battery_low", "Battery", mqtt_topic_battery_basic_json, "battery", "", "diagnostic", nullptr, HassAcl::None, 0, -1, 0, {{"pl_on", "1"}, {"pl_off", "0"}, {"val_tpl", "{{value_json.critical}}"}}},
     {"sensor", "battery_voltage", "Battery voltage", mqtt_topic_battery_advanced_json, "voltage", "measurement", "diagnostic", nullptr, HassAcl::None, 0, -1, 0, {{"unit_of_meas", "V"}, {"val_tpl", "{{value_json.batteryVoltage}}"}}},
     {"sensor", "trigger", "Trigger", mqtt_topic_lock_trigger, "", "", "diagnostic", nullptr, HassAcl::None, 0, -1, 0, {{"en", "true"}}},
     {"button", "query_lockstate", "Query lock state", nullptr, "", "", "diagnostic", mqtt_topic_query_lockstate, HassAcl::None, 0, -1, 0, {{"en", "false"}, {"pl_prs", "1"}}},
@@ -735,7 +735,7 @@ static const HassEntity doorSensorEntity[] =
 
 static const HassEntity keypadEntities[] =
 {
-    {"binary_sensor", "keypad_battery_low", "Keypad battery low", mqtt_topic_battery_basic_json, "battery", "", "diagnostic", nullptr, HassAcl::None, 0, -1, 0, {{"pl_on", "1"}, {"pl_off", "0"}, {"val_tpl", "{{value_json.keypadCritical}}"}}},
+    {"binary_sensor", "keypad_battery_low", "Keypad battery", mqtt_topic_battery_basic_json, "battery", "", "diagnostic", nullptr, HassAcl::None, 0, -1, 0, {{"pl_on", "1"}, {"pl_off", "0"}, {"val_tpl", "{{value_json.keypadCritical}}"}}},
     {"button", "query_keypad", "Query keypad", nullptr, "", "", "diagnostic", mqtt_topic_query_keypad, HassAcl::None, 0, -1, 0, {{"en", "false"}, {"pl_prs", "1"}}},
 };
 
