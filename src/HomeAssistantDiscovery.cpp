@@ -18,10 +18,19 @@
 #define HASS_DEVICE_BUCKETS_NUKI 16
 #define HASS_SENT_CACHE_SIZE 128
 
+#ifndef HASS_NUKI_UID_PREFIX
+#define HASS_NUKI_UID_PREFIX ""
+#endif
+
 extern TaskHandle_t networkTaskHandle;
 
 namespace
 {
+void nukiUidString(char* out, size_t size, uint32_t nukiId)
+{
+    snprintf(out, size, HASS_NUKI_UID_PREFIX "%x", (unsigned int)nukiId);
+}
+
 struct HassLock
 {
     explicit HassLock(SemaphoreHandle_t mutex) : _mutex(mutex)
@@ -503,7 +512,7 @@ bool HomeAssistantDiscovery::setupHASS(int type, uint32_t nukiId, char* nukiName
     Log->println(_nukiHubUidString);
 
     char uidString[20];
-    itoa(nukiId, uidString, 16);
+    nukiUidString(uidString, sizeof(uidString), nukiId);
     bool publishAuthData = _preferences->getBool(preference_publish_authdata, false);
 
     if(type == 0)
@@ -570,13 +579,13 @@ void HomeAssistantDiscovery::disableHASS()
 
     if(_preferences->getUInt(preference_nuki_id_lock, 0) != 0)
     {
-        itoa(_preferences->getUInt(preference_nuki_id_lock, 0), uidString, 16);
+        nukiUidString(uidString, sizeof(uidString), _preferences->getUInt(preference_nuki_id_lock, 0));
         removeHASSConfig(uidString);
         espDelayAck(3000);
     }
     if(_preferences->getUInt(preference_nuki_id_opener, 0) != 0)
     {
-        itoa(_preferences->getUInt(preference_nuki_id_opener, 0), uidString, 16);
+        nukiUidString(uidString, sizeof(uidString), _preferences->getUInt(preference_nuki_id_opener, 0));
         removeHASSConfig(uidString);
         espDelayAck(3000);
     }
@@ -1349,7 +1358,7 @@ JsonDocument HomeAssistantDiscovery::createHassJson(const String& uidString,
     {
         json["avty"][0]["t"] = _baseTopic + mqtt_topic_mqtt_connection_state;
 
-        if (displayName != "Query lock state" && uidString.length() < 10)
+        if (displayName != "Query lock state" && uidString.length() < 10 + strlen(HASS_NUKI_UID_PREFIX))
         {
             json["avty"][1]["t"] = String("~") + String(mqtt_topic_lock_availability);
             json["avty_mode"] = "all";
