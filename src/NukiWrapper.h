@@ -143,6 +143,7 @@ private:
     bool updateTime();
 
     void updateGpioOutputs();
+    void updateStatusLed();
 
     void readConfig();
     void readAdvancedConfig();

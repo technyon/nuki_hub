@@ -499,6 +499,7 @@ void NukiWrapper::update(bool reboot)
     wdt_hal_write_protect_enable(&rtc_wdt_ctx);
 
     _paired = checkPaired();
+    _gpio->statusLed().reportPaired(StatusLed::Device::Lock, _paired);
     if (!_paired) return;
 
     int64_t ts = espMillis();
@@ -662,6 +663,7 @@ bool NukiWrapper::updateKeyTurnerState()
     if(result != Nuki::CmdResult::Success)
     {
         Log->println("Query lock state failed");
+        _gpio->statusLed().reportUnreachable(StatusLed::Device::Lock);
         _retryLockstateCount++;
         postponeBleWatchdog();
         if(_retryLockstateCount < _nrOfRetries + 1)
@@ -687,6 +689,7 @@ bool NukiWrapper::updateKeyTurnerState()
 
     _retryLockstateCount = 0;
     _network->publishAvailability(true);
+    updateStatusLed();
 
     const NukiLock::LockState& lockState = _keyTurnerState.lockState;
 
@@ -1828,6 +1831,47 @@ void NukiWrapper::updateGpioOutputs()
             break;
         }
     }
+}
+
+void NukiWrapper::updateStatusLed()
+{
+    using namespace NukiLock;
+
+    StatusLed::State state = StatusLed::State::None;
+
+    switch(_keyTurnerState.lockState)
+    {
+    case LockState::MotorBlocked:
+    case LockState::Uncalibrated:
+        state = StatusLed::State::Jammed;
+        break;
+    case LockState::Locking:
+        state = StatusLed::State::Locking;
+        break;
+    case LockState::Unlocking:
+    case LockState::Unlatching:
+        state = StatusLed::State::Unlocking;
+        break;
+    case LockState::Unlatched:
+        state = StatusLed::State::Open;
+        break;
+    case LockState::Unlocked:
+    case LockState::UnlockedLnga:
+        state = StatusLed::State::Unlocked;
+        break;
+    case LockState::Locked:
+        state = StatusLed::State::Locked;
+        break;
+    default:
+        break;
+    }
+
+    if(_keyTurnerState.doorSensorState == DoorSensorState::DoorOpened && state > StatusLed::State::Open)
+    {
+        state = StatusLed::State::Open;
+    }
+
+    _gpio->statusLed().reportState(StatusLed::Device::Lock, state, (_keyTurnerState.criticalBatteryState & 1) == 1);
 }
 
 bool NukiWrapper::updateTime()

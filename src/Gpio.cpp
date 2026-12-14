@@ -237,6 +237,12 @@ void Gpio::setPins()
             case PinRole::OutputHighDoorClosed:
                 pinMode(entry.pin, OUTPUT);
                 break;
+#if SOC_RMT_SUPPORTED
+            case PinRole::OutputWs2812StatusLed:
+                // A dark LED means that everything is fine, so show once that it works after it was configured
+                _statusLed.begin(entry.pin, _preferences, currentRestartReason == RestartReason::GpioConfigurationUpdated);
+                break;
+#endif
             case PinRole::Ethernet:
             default:
                 break;
@@ -583,6 +589,8 @@ String Gpio::getRoleDescription(const PinRole& role) const
         return "Output: High when door is open";
     case PinRole::OutputHighDoorClosed:
         return "Output: High when door is closed";
+    case PinRole::OutputWs2812StatusLed:
+        return "Output: WS2812 RGB status LED";
     default:
         return "Unknown";
     }
@@ -638,6 +646,7 @@ GpioAction Gpio::getGpioAction(const PinEntry& entry) const
         case PinRole::OutputHighBluetoothCommError:
         case PinRole::OutputHighDoorOpen:
         case PinRole::OutputHighDoorClosed:
+        case PinRole::OutputWs2812StatusLed:
         default:
             return GpioAction::None;
     }
@@ -692,4 +701,9 @@ void Gpio::setPinOutput(const std::vector<uint8_t>& pins, const uint8_t& state)
     {
         digitalWrite(pin, state);
     }
+}
+
+StatusLed& Gpio::statusLed()
+{
+    return _statusLed;
 }

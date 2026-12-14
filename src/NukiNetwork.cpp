@@ -675,6 +675,9 @@ void NukiNetwork::updateNetworkStatusLeds()
 
     _gpio->setPinOutput(_pinsMqttConnected, mqttConnected ? HIGH : LOW);
     _gpio->setPinOutput(_pinsNetworkConnected, networkConnected ? HIGH : LOW);
+
+    const bool mqttExpected = _mqttEnabled && _mqttBrokerAddr[0] != '\0';
+    _gpio->statusLed().reportNetwork(_device->isApOpen(), networkConnected, mqttConnected || !mqttExpected);
 }
 
 void NukiNetwork::checkInternetConnectivity()

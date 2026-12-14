@@ -767,6 +767,15 @@ void WebCfgServer::initialize()
             {
                 return buildGpioConfigHtml(request, resp);
             }
+            else if (value == "ledcfg" && _gpio->statusLed().running())
+            {
+                return buildStatusLedConfigHtml(request, resp);
+            }
+            else if (value == "ledcheck" && _gpio->statusLed().running())
+            {
+                _gpio->statusLed().checkColors(isParameterTrue(request, "LEDORDER"));
+                return resp->send(200);
+            }
 #ifndef CONFIG_IDF_TARGET_ESP32H2
             else if (value == "wifi")
             {
@@ -836,6 +845,9 @@ void WebCfgServer::initialize()
                     return resp->redirect("/");
                 }
                 esp_err_t res = buildConfirmHtml(request, resp, "Rebooting to other partition...", 2, true);
+#ifndef NUKI_HUB_UPDATER
+                _gpio->statusLed().setUpdating();
+#endif
                 waitAndProcess(true, 1000);
                 esp_ota_set_boot_partition(esp_ota_get_next_update_partition(NULL));
                 restartEsp(RestartReason::OTAReboot);
@@ -1048,6 +1060,11 @@ void WebCfgServer::initialize()
                 waitAndProcess(true, 1000);
                 restartEsp(RestartReason::GpioConfigurationUpdated);
                 return res;
+            }
+            if (value == "saveledcfg" && _gpio->statusLed().running())
+            {
+                processStatusLedArgs(request);
+                return buildConfirmHtml(request, resp, "Configuration saved.", 1, true, "/get?page=ledcfg");
             }
             if (value == "unpairlock")
             {
@@ -1653,6 +1670,10 @@ esp_err_t WebCfgServer::buildHtml(PsychicRequest *request, PsychicResponse* resp
     buildNavigationMenuEntry(&response, "Access Level Configuration", "/get?page=acclvl");
     buildNavigationMenuEntry(&response, "Credentials", "/get?page=cred");
     buildNavigationMenuEntry(&response, "GPIO Configuration", "/get?page=gpiocfg");
+    if(_gpio->statusLed().running())
+    {
+        buildNavigationMenuEntry(&response, "Status LED", "/get?page=ledcfg");
+    }
     buildNavigationMenuEntry(&response, "Firmware update", "/get?page=ota");
     buildNavigationMenuEntry(&response, "Import/Export Configuration", "/get?page=impexpcfg");
     if(_preferences->getInt(preference_network_hardware, 0) == 11)
