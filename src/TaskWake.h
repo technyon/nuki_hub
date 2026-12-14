@@ -8,8 +8,8 @@
 // (a command that arrived, a result to send) wakes it, so that the work starts at once and
 // not at the task's next look.
 //
-// A semaphore of its own and not a task notification: NimBLE uses the notification of the
-// calling task for its blocking reads and writes, a second user would end those early.
+// A semaphore of its own and not a task notification, so that a wake up cannot end the wait
+// of anything else that uses the notification of the task.
 struct TaskWake
 {
     SemaphoreHandle_t signal = nullptr;
