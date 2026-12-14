@@ -37,6 +37,8 @@ OtaImage OtaImages::current()
 #else
     return OtaImage::Esp32S3NoPsram;
 #endif
+#elif defined(CONFIG_IDF_TARGET_ESP32S31)
+    return OtaImage::Esp32S31;
 #elif defined(CONFIG_IDF_TARGET_ESP32C5)
     return OtaImage::Esp32C5;
 #elif defined(CONFIG_IDF_TARGET_ESP32C6)
@@ -68,6 +70,7 @@ const char* OtaImages::name(OtaImage image)
     case OtaImage::Esp32S3: return "esp32s3";
     case OtaImage::Esp32S3Oct: return "esp32s3oct";
     case OtaImage::Esp32S3NoPsram: return "esp32s3nopsram";
+    case OtaImage::Esp32S31: return "esp32s31";
     case OtaImage::Esp32C5: return "esp32c5";
     case OtaImage::Esp32C6: return "esp32c6";
     case OtaImage::Esp32C61: return "esp32c61";
@@ -92,6 +95,7 @@ const char* OtaImages::label(OtaImage image)
     case OtaImage::Esp32S3: return "ESP32-S3 Quad PSRAM";
     case OtaImage::Esp32S3Oct: return "ESP32-S3 Octal PSRAM";
     case OtaImage::Esp32S3NoPsram: return "ESP32-S3 without PSRAM";
+    case OtaImage::Esp32S31: return "ESP32-S31";
     case OtaImage::Esp32C5: return "ESP32-C5";
     case OtaImage::Esp32C6: return "ESP32-C6";
     case OtaImage::Esp32C61: return "ESP32-C61";

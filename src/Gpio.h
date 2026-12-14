@@ -116,6 +116,9 @@ private:
         35, // used by octal PSRAM
 #endif
         38, 39, 40, 41, 42, 47, 48 };
+#elif defined(CONFIG_IDF_TARGET_ESP32S31)
+    //Based on https://docs.espressif.com/projects/esp-idf/en/latest/esp32s31/api-reference/peripherals/gpio.html and https://documentation.espressif.com/esp32-s31_datasheet_en.pdf
+    const std::vector<uint8_t> _availablePins = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 35, 38, 39, 40, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 60 };
 #elif defined(CONFIG_IDF_TARGET_ESP32C5)
     //Based on https://docs.espressif.com/projects/esp-idf/en/latest/esp32c5/api-reference/peripherals/gpio.html and https://www.espressif.com/sites/default/files/documentation/esp32-c5_datasheet_en.pdf
     //GPIO 15 is the PSRAM chip select and is removed in the constructor when the PSRAM runs.

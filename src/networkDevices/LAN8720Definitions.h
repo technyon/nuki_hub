@@ -1,6 +1,6 @@
 #pragma once
 
-#if !defined(CONFIG_IDF_TARGET_ESP32) && !defined(CONFIG_IDF_TARGET_ESP32P4)
+#if !defined(CONFIG_IDF_TARGET_ESP32) && !defined(CONFIG_IDF_TARGET_ESP32P4) && !defined(CONFIG_IDF_TARGET_ESP32S31)
 typedef enum
 {
     ETH_CLOCK_GPIO0_IN = 0,
@@ -12,13 +12,15 @@ typedef enum
 #define ETH_PHY_TYPE_LAN8720       ETH_PHY_MAX
 #else
 #define ETH_PHY_TYPE_LAN8720       ETH_PHY_LAN8720
-#if defined(CONFIG_IDF_TARGET_ESP32P4)
+#if defined(CONFIG_IDF_TARGET_ESP32P4) || defined(CONFIG_IDF_TARGET_ESP32S31)
 #define ETH_CLOCK_GPIO0_IN         EMAC_CLK_EXT_IN
 #define ETH_CLOCK_GPIO0_OUT        EMAC_CLK_OUT
 #define ETH_CLOCK_GPIO16_OUT       EMAC_CLK_OUT
 #define ETH_CLOCK_GPIO17_OUT       EMAC_CLK_OUT
 #endif
 #endif
+
+#define NUKI_ETH_PHY_ADDR_AUTO          255
 
 #if defined(CONFIG_IDF_TARGET_ESP32P4)
 #define ETH_CLK_MODE_LAN8720       EMAC_CLK_EXT_IN

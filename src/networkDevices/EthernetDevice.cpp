@@ -119,6 +119,18 @@ void EthernetDevice::initialize()
             _checkIpTs = espMillis() + 2000;
         }
     }
+#elif defined(CONFIG_IDF_TARGET_ESP32S31)
+    else
+    {
+        Log->println("Use RGMII");
+        ethCriticalFailure = true;
+        _hardwareInitialized = ETH.begin(_type, _phy_addr == NUKI_ETH_PHY_ADDR_AUTO ? -1 : _phy_addr, _mdc, _mdio, _power, _clock_mode);
+        ethCriticalFailure = false;
+        if(!_ipConfiguration->dhcpEnabled())
+        {
+            _checkIpTs = espMillis() + 2000;
+        }
+    }
 #endif
 
     if(_hardwareInitialized)

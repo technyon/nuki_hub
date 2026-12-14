@@ -44,6 +44,8 @@ NetworkDeviceType NetworkUtil::GetDeviceTypeFromPreference(int hardwareDetect, i
         return NetworkDeviceType::Waveshare_ESP32_P4_Module_DEV_KIT;
     case 17:
         return NetworkDeviceType::ESP32_P4_Function_EV_Board;
+    case 18:
+        return NetworkDeviceType::ESP32_S31_Function_CoreBoard;
     default:
         Log->println("Unknown hardware selected, falling back to Wi-Fi.");
         return NetworkDeviceType::WiFi;
