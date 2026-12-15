@@ -12,6 +12,8 @@ It exposes the lock state (and much more) through MQTT and allows executing comm
 
 Feel free to join us on Discord: https://discord.gg/9nPq85bP4p
 
+An independent Android port (smart locks only, running on an always-on tablet or phone instead of an ESP32) is available at [lucamzanon/nuki-ble-bridge-android](https://github.com/lucamzanon/nuki-ble-bridge-android).
+
 ## Supported devices
 
 <b>Supported ESP32 devices:</b>
