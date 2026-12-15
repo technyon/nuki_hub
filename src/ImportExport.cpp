@@ -751,6 +751,14 @@ JsonDocument ImportExport::importJson(JsonDocument &doc)
         }
     }
 
+    // Exports from 10.01 and the 10.02 nightlies have no own key for the authorization entry limit,
+    // it shared the auth log limit's value
+    if(doc[preference_auth_max_entries].isNull() && doc[preference_authlog_max_entries].as<String>().length() > 0)
+    {
+        json[preference_auth_max_entries] = "changed";
+        _preferences->putInt(preference_auth_max_entries, doc[preference_authlog_max_entries].as<int>());
+    }
+
     for(const auto& key : bytePrefs)
     {
         if(!doc[key].isNull() && doc[key].is<JsonVariant>())
