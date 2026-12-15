@@ -202,10 +202,13 @@ private:
     bool _newBypass = false;
     String _pendingApprovalBody;
     String _pendingApprovalIP;
+    String _pendingApprovalToken;
     std::atomic<int64_t> _pendingApprovalTs{0};
     std::atomic<bool> _pendingApprovalExpireQueued{false};
     static constexpr int64_t PENDING_APPROVAL_TIMEOUT_MS = 300000;
     static void expirePendingApprovalWork(void* arg);
+    bool pendingApprovalTokenMatches(PsychicRequest *request);
+    void printPendingApprovalToken(PsychicStreamResponse* response);
     int _bypassGPIOHigh = -1;
     int _bypassGPIOLow = -1;
 };

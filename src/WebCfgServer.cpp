@@ -1402,10 +1402,45 @@ void WebCfgServer::storePendingApprovalRequest(PsychicRequest *request)
         return;
     }
 
-    // One pending form at a time, bound to the browser (remote) address that submitted it.
+    // One pending form at a time, bound to the browser (remote) address that submitted it
+    // and to the approval page by a random token, which the TOTP/Duo page posts back.
+    char token[33];
+    for(int i = 0; i < 4; i++)
+    {
+        snprintf(token + (i * 8), 9, "%08lx", (unsigned long int)esp_random());
+    }
     _pendingApprovalBody = request->body();
     _pendingApprovalIP = request->client()->remoteIP().toString();
+    _pendingApprovalToken = token;
     _pendingApprovalTs = espMillis();
+}
+
+bool WebCfgServer::pendingApprovalTokenMatches(PsychicRequest *request)
+{
+    if(_pendingApprovalToken.length() == 0 || !request->hasParam("approvaltoken"))
+    {
+        return false;
+    }
+    const String& received = request->getParam("approvaltoken")->value();
+    if(received.length() != _pendingApprovalToken.length())
+    {
+        return false;
+    }
+    // Constant-time comparison
+    uint8_t diff = 0;
+    for(size_t i = 0; i < received.length(); i++)
+    {
+        diff |= (uint8_t)received[i] ^ (uint8_t)_pendingApprovalToken[i];
+    }
+    return diff == 0;
+}
+
+void WebCfgServer::printPendingApprovalToken(PsychicStreamResponse* response)
+{
+    if(_pendingApprovalToken.length() > 0)
+    {
+        response->print((String)"<input type=\"hidden\" name=\"approvaltoken\" value=\"" + _pendingApprovalToken + "\">");
+    }
 }
 
 void WebCfgServer::restorePendingApprovalRequest(PsychicRequest *request, String& page)
@@ -1415,7 +1450,10 @@ void WebCfgServer::restorePendingApprovalRequest(PsychicRequest *request, String
         return;
     }
 
-    if(_pendingApprovalIP != request->client()->remoteIP().toString() || espMillis() - _pendingApprovalTs > PENDING_APPROVAL_TIMEOUT_MS)
+    // Only a request coming from the approval page for this form may use it: same token
+    // and same browser address. Anything else (e.g. a single POST with a valid totpkey,
+    // the one-time bypass) discards the stored form instead of merging it in.
+    if(!pendingApprovalTokenMatches(request) || _pendingApprovalIP != request->client()->remoteIP().toString() || espMillis() - _pendingApprovalTs > PENDING_APPROVAL_TIMEOUT_MS)
     {
         clearPendingApprovalRequest();
         return;
@@ -1476,6 +1514,7 @@ void WebCfgServer::clearPendingApprovalRequest()
     // Release the memory: the stored form can contain passwords and PINs
     _pendingApprovalBody = String();
     _pendingApprovalIP = String();
+    _pendingApprovalToken = String();
 }
 
 void WebCfgServer::expirePendingApprovalRequest()
