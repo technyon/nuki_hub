@@ -751,9 +751,11 @@ JsonDocument ImportExport::importJson(JsonDocument &doc)
         }
     }
 
-    // Exports from 10.01 and the 10.02 nightlies have no own key for the authorization entry limit,
-    // it shared the auth log limit's value
-    if(doc[preference_auth_max_entries].isNull() && doc[preference_authlog_max_entries].as<String>().length() > 0)
+    // Full exports from 10.01 and the 10.02 nightlies have no own key for the authorization entry limit,
+    // it shared the auth log limit's value. A full export always has the config version, a partial
+    // import that only sets the auth log limit must not change the authorization entry limit.
+    if(!doc[preference_config_version].isNull() && doc[preference_auth_max_entries].isNull() &&
+            !doc[preference_authlog_max_entries].isNull() && doc[preference_authlog_max_entries].as<String>().length() > 0)
     {
         json[preference_auth_max_entries] = "changed";
         _preferences->putInt(preference_auth_max_entries, doc[preference_authlog_max_entries].as<int>());
