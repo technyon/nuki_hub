@@ -4,7 +4,7 @@ dependencies:
 
   esp-nimble-cpp:
     git: https://github.com/h2zero/esp-nimble-cpp.git
-    version: 25af28bcad1d3c42f76bfc6e73bea3f833a4ef6d
+    version: 7b59fae24e36a286de51153c7d6f8088dcb30363
     
   espressif/libsodium: "^1.0.20~2"
 

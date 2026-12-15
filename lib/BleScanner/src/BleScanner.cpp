@@ -44,6 +44,8 @@ void Scanner::initialize(const std::string& deviceName, const bool wantDuplicate
 
   #ifndef BLESCANNER_USE_LATEST_NIMBLE
   bleScan->setAdvertisedDeviceCallbacks(this, wantDuplicates);
+  #elif defined(NIMBLE_CPP_VERSION_MAJOR) && NIMBLE_CPP_VERSION_MAJOR >= 3
+  bleScan->setCallbacks(*this, wantDuplicates);
   #else
   bleScan->setScanCallbacks(this, wantDuplicates);
   #endif
