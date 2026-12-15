@@ -5,6 +5,15 @@
 #include "RestartReason.h"
 
 #ifndef NUKI_HUB_UPDATER
+static const Setting statusLedSettings[] =
+{
+    {"LEDBRIGHT", "Brightness in % (min 1, max 100)", preference_status_led_brightness, SettingType::Int, 10, 1, 100, 3, "", SettingEffect::None},
+    {"LEDORDER", "Color order", preference_status_led_order, SettingType::Int, 0, 0, 1, 1, "", SettingEffect::None},
+    {"LEDDEVICE", "Show device state (lock and opener)", preference_status_led_device_state, SettingType::Bool, 0, 0, 0, 0, "", SettingEffect::None},
+};
+
+static const size_t statusLedSettingsCount = sizeof(statusLedSettings) / sizeof(statusLedSettings[0]);
+
 esp_err_t WebCfgServer::buildGpioConfigHtml(PsychicRequest *request, PsychicResponse* resp)
 {
     PsychicStreamResponse response(resp, "text/html");
@@ -22,8 +31,15 @@ esp_err_t WebCfgServer::buildGpioConfigHtml(PsychicRequest *request, PsychicResp
     for(const auto& pin : availablePins)
     {
         String pinStr = String(pin);
+        String label = "Gpio " + pinStr;
+#if SOC_RMT_SUPPORTED && defined(PIN_RGB_LED)
+        if(pin == PIN_RGB_LED)
+        {
+            label += " (RGB LED on many dev boards)";
+        }
+#endif
         bool disabled = std::find(disabledPins.begin(), disabledPins.end(), pin) != disabledPins.end();
-        response.print("<tr><td>Gpio " + pinStr + "</td><td><select class=\"gpioselect\" name=\"" + pinStr + "\" data-value=\"" + (disabled ? String("21") : getPreselectionForGpio(pin)) + "\"></select></td></tr>");
+        response.print("<tr><td>" + label + "</td><td><select class=\"gpioselect\" name=\"" + pinStr + "\" data-value=\"" + (disabled ? String("21") : getPreselectionForGpio(pin)) + "\"></select></td></tr>");
     }
 
     response.print("</table>");
@@ -78,6 +94,34 @@ void WebCfgServer::processGpioArgs(PsychicRequest *request, PsychicResponse* res
     }
 
     _gpio->savePinConfiguration(pinConfiguration);
+}
+
+esp_err_t WebCfgServer::buildStatusLedConfigHtml(PsychicRequest *request, PsychicResponse* resp)
+{
+    PsychicStreamResponse response(resp, "text/html");
+    response.beginSend();
+    buildHtmlHeader(&response);
+    response.print("<form method=\"post\" action=\"post\">");
+    response.print("<input type=\"hidden\" name=\"page\" value=\"saveledcfg\">");
+    response.print("<h3>Status LED</h3>");
+    response.print("<table>");
+    printSetting(&response, statusLedSettings, statusLedSettingsCount, "LEDBRIGHT");
+    printDropDown(&response, "LEDORDER", "Color order", String(_preferences->getInt(preference_status_led_order, 0)), { { "0", "GRB (most boards)" }, { "1", "RGB" } }, "");
+    response.print("<tr><td>Shows red, green and blue if the color order is right</td><td><button type=\"button\" data-led-check>Check colors</button></td></tr>");
+    printSetting(&response, statusLedSettings, statusLedSettingsCount, "LEDDEVICE");
+    response.print("</table>");
+    response.print("<p><a href=\"https://github.com/technyon/nuki_hub#status-led-ws2812-optional\" target=\"_blank\">What the colors mean</a></p>");
+    response.print("<div class=\"actions\"><input type=\"submit\" name=\"submit\" value=\"Save\"></div>");
+    response.print("</form>");
+    buildHtmlFooter(&response);
+    return response.endSend();
+}
+
+void WebCfgServer::processStatusLedArgs(PsychicRequest *request)
+{
+    ProcessArgsState state;
+    applySettings(request, statusLedSettings, statusLedSettingsCount, state);
+    _gpio->statusLed().readSettings();
 }
 
 const std::vector<std::pair<String, String>> WebCfgServer::getGpioOptions() const

@@ -402,6 +402,7 @@ void NukiOpenerWrapper::update()
     wdt_hal_write_protect_enable(&rtc_wdt_ctx);
 
     _paired = checkPaired();
+    _gpio->statusLed().reportPaired(StatusLed::Device::Opener, _paired);
     if (!_paired) return;
 
     int64_t ts = espMillis();
@@ -492,6 +493,12 @@ void NukiOpenerWrapper::update()
         {
             _invalidCount--;
         }
+    }
+
+    if(_network->lastRingTs() != _lastRingTs)
+    {
+        _lastRingTs = _network->lastRingTs();
+        _gpio->statusLed().reportRing();
     }
 
     memcpy(&_lastKeyTurnerState, &_keyTurnerState, sizeof(NukiOpener::OpenerState));
@@ -590,6 +597,7 @@ bool NukiOpenerWrapper::updateKeyTurnerState()
     if(result != Nuki::CmdResult::Success)
     {
         Log->println("Query opener state failed");
+        _gpio->statusLed().reportUnreachable(StatusLed::Device::Opener);
         _retryLockstateCount++;
         postponeBleWatchdog();
         if(_retryLockstateCount < _nrOfRetries + 1)
@@ -617,6 +625,7 @@ bool NukiOpenerWrapper::updateKeyTurnerState()
 
     _retryLockstateCount = 0;
     _network->publishAvailability(true);
+    updateStatusLed();
 
     const NukiOpener::LockState& lockState = _keyTurnerState.lockState;
 
@@ -1542,6 +1551,26 @@ void NukiOpenerWrapper::updateGpioOutputs()
             break;
         }
     }
+}
+
+void NukiOpenerWrapper::updateStatusLed()
+{
+    StatusLed::State state = StatusLed::State::None;
+
+    if(_keyTurnerState.lockState == NukiOpener::LockState::Uncalibrated)
+    {
+        state = StatusLed::State::Jammed;
+    }
+    else if(_keyTurnerState.lockState == NukiOpener::LockState::RTOactive)
+    {
+        state = StatusLed::State::RingToOpen;
+    }
+    else if(_keyTurnerState.nukiState == NukiOpener::State::ContinuousMode)
+    {
+        state = StatusLed::State::ContinuousMode;
+    }
+
+    _gpio->statusLed().reportState(StatusLed::Device::Opener, state, (_keyTurnerState.criticalBatteryState & 1) == 1);
 }
 
 bool NukiOpenerWrapper::updateTime()

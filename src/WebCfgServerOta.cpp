@@ -394,6 +394,7 @@ esp_err_t WebCfgServer::handleOtaUpload(PsychicRequest *request, const String& f
             _network->otaUploadActivity();
             _network->disableAutoRestarts();
             _network->disableMqtt();
+            _gpio->statusLed().setUpdating();
             if(_nuki != nullptr)
             {
                 _nuki->disableWatchdog();

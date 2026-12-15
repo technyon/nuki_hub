@@ -442,7 +442,16 @@ Note: All of the following sections require the Nuki security code / PIN to be s
 
 ### GPIO Configuration
 
-- Gpio [2-33]: See the "[GPIO lock control](#gpio-lock-control-optional)" section of this README.
+- Gpio [2-33]: See the "[GPIO lock control](#gpio-lock-control-optional)" section of this README. The GPIO marked "(RGB LED on many dev boards)" is the one most Espressif dev kits use for their built-in RGB LED, see "[Status LED](#status-led-ws2812-optional)".
+
+### Status LED
+
+Shown in the menu once a GPIO has the role "Output: WS2812 RGB status LED", see "[Status LED](#status-led-ws2812-optional)". Saving this page takes effect without a restart.
+
+- Brightness in %: Brightness of the LED, defaults to 10.
+- Color order: The order in which the LED expects the colors. GRB fits most boards.
+- Check colors: Shows red, green and blue on the LED for a second each, with the selected color order and without saving it. If red and green are swapped, select the other color order.
+- Show device state (lock and opener): Show the state of the lock and opener while there is nothing to report about Nuki Hub itself. Disabled by default.
 
 ### Import/Export Configuration
 
@@ -1022,10 +1031,72 @@ To enable GPIO control, go the the "GPIO Configuration" page where each GPIO can
 - Output: High when MQTT connected: Output a high signal when the device is connected to the MQTT broker 
 - Output: High when network connected: Output a high signal when the device is connected to the network
 - Output: High on bluetooth communication error: Output a high signal when bluetooth communication has failed and the device is retrying to send the command
+- Output: WS2812 RGB status LED: Shows the state of Nuki Hub and optionally of the lock and opener on an RGB LED, such as the one built into many ESP32-S3 boards. See the "[Status LED](#status-led-ws2812-optional)" section of this README.
 
 - General input (pull-down): The pin is configured in pull-down configuration and its state is published to the "gpio/pin_x/state" topic
 - General input (pull-up): The pin is configured in pull-up configuration and its state is published to the "gpio/pin_x/state" topic
 - Genral output: The pin is set to high or low depending on the "gpio/pin_x/state" topic
+
+## Status LED (WS2812, optional)
+
+Many ESP32 boards, including most ESP32-S3 N16R8 boards, have a built-in WS2812 RGB LED. Nuki Hub can show its state on this LED, or on one external WS2812/SK6812 LED.
+
+To set up the status LED:
+1. Go to the "GPIO Configuration" page and select "Output: WS2812 RGB status LED" for the GPIO the LED is connected to. For a built-in LED see the table of boards below.
+2. Save. Nuki Hub restarts and the LED shows red, green and blue once.
+3. If red and green are swapped, change the color order on the "Status LED" page, which is now in the menu.
+
+The LED shows the first of these that applies:
+
+| LED | Meaning | What to do |
+|---|---|---|
+| Purple, slow pulse | A firmware update is running | Wait. The color is steady while the updater is running |
+| Blue, slow pulse | The Wi-Fi configuration access point is open | Connect to the "NukiHub" access point and configure Wi-Fi |
+| Red, blinking | No network connection | Check Wi-Fi or Ethernet |
+| Orange, blinking | No connection to the MQTT broker | Check the MQTT broker and the MQTT settings |
+| White, slow pulse | The lock or opener is not paired | Pair the lock or opener |
+| Yellow | The lock or opener can't be reached over Bluetooth | Check the distance to the lock or opener and its batteries |
+| Off | Everything is fine | |
+
+A missing network or MQTT connection shows after 10 seconds, so short interruptions and a restart of Nuki Hub usually don't show. A lock or opener that can't be reached shows after about two minutes with the default settings, because Nuki Hub has to notice first that it doesn't answer.<br>
+A short red flash every 5 seconds means that the battery of the lock or opener is critical. It shows in addition to the device state below, but not while one of the problems above is shown.
+
+With "Show device state" enabled on the "Status LED" page, the LED shows the first of these instead of staying off:
+
+| LED | Meaning |
+|---|---|
+| White, short flashes for 5 seconds | Somebody rang the doorbell |
+| Red, fast blinking | The lock is jammed, or the lock or opener is not calibrated |
+| Cyan | Ring to open is active |
+| Green, slow pulse | Locking |
+| Orange, slow pulse | Unlocking or unlatching |
+| Orange | Unlatched, or the door is open |
+| Orange, dim | Unlocked |
+| Green, dim | Locked |
+| Orange | Continuous mode of the opener is active. Only shows if there is no lock |
+
+Built-in LEDs of common boards (taken from the documentation of the boards and the Arduino board definitions, not tested on every board):
+
+| Board | GPIO | Notes |
+|---|---|---|
+| ESP32-S3-DevKitC-1 v1.0, ESP32-S3-DevKitM-1, most ESP32-S3 N16R8 boards | 48 | Some boards need their "RGB" solder jumper closed, a few use GPIO 47 |
+| ESP32-S3-DevKitC-1 v1.1, LOLIN S3 | 38 | |
+| LOLIN S3 Mini | 47 | Color order RGB |
+| Waveshare ESP32-S3-Zero | 21 | Color order RGB |
+| Waveshare ESP32-S3-ETH | 21 | |
+| M5Stack AtomS3 Lite | 35 | Only offered by the ESP32-S3 version without PSRAM |
+| M5Stack Atom Lite | 27 | |
+| ESP32-C3-DevKitM-1, ESP32-C6-DevKitC-1 | 8 | |
+| Waveshare ESP32-C6-Zero | 8 | Color order RGB |
+| ESP32-C5-DevKitC-1 | 27 | |
+| ESP32-H2-DevKitM-1 | 8 | The default Ethernet setup uses GPIO 8 as CS. Move CS to another GPIO first |
+| ESP32-C61 boards | - | Not supported, the ESP32-C61 has no RMT peripheral to drive the LED |
+
+Notes:
+- Only one LED is supported. In a chain of LEDs only the first one lights up.
+- Don't use a GPIO that your Ethernet hardware needs. The "GPIO Configuration" page marks them as "Ethernet" for most, but not all supported boards.
+- ESP32-S3 modules with a "V" at the end of their name (for example N16R16V) run GPIO 47 and 48 at 1.8 V, which is too low for a WS2812. Use another GPIO on these modules.
+- To connect an external LED: VDD to 3.3 V (or 5 V), GND to GND and DIN to the GPIO through a resistor of about 330 Ω. A WS2812B powered by 5 V may need a level shifter on DIN.
 
 ## Connecting via Ethernet (Optional)
 

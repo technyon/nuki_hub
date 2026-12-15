@@ -342,6 +342,10 @@
             copyRedacted($(copy.dataset.copy));
         }
 
+        if (event.target.closest('[data-led-check]')) {
+            fetch('/get?page=ledcheck&LEDORDER=' + $('select[name=LEDORDER]').value, { cache: 'no-store' });
+        }
+
         const redirect = event.target.closest('[data-redirect-after]');
         if (redirect) {
             setTimeout(() => { location.href = redirect.dataset.redirectAfter; }, 1000);
