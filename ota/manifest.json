@@ -1,0 +1,26 @@
+{
+    "release": {
+        "time": "2026-12-02",
+        "version": "10.01",
+        "version_int": "1001",
+        "fullversion": "10.01",
+        "build": "46869453369.29.1",
+        "number": 1
+    },
+    "beta": {
+        "time": "2026-12-16",
+        "version": "10.02",
+        "version_int": "1002",
+        "fullversion": "10.02-beta1",
+        "build": "49832063463.56.1",
+        "number": 1
+    },
+    "master": {
+        "time": "2026-12-16",
+        "version": "10.02",
+        "version_int": "1002",
+        "fullversion": "10.02-master7",
+        "build": "49821686410.980.1",
+        "number": 7
+    }
+}
