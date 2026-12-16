@@ -328,6 +328,11 @@ esp_err_t WebCfgServer::buildTOTPHtml(PsychicRequest *request, PsychicResponse* 
             const PsychicWebParameter* p = request->getParam("totpkey");
             response.print((String)"<input type=\"hidden\" name=\"" + htmlEscape(p->name().c_str()) + "\" value=\"" + htmlEscape(p->value().c_str()) + "\">");
         }
+
+        if (type > 1)
+        {
+            printPendingApprovalToken(&response);
+        }
     }
 
     response.print("<label for=\"totpkey\">TOTP</label><input type=\"text\" id=\"totpkey\" placeholder=\"Enter TOTP code\" name=\"totpkey\">");
@@ -459,6 +464,7 @@ esp_err_t WebCfgServer::buildDuoHtml(PsychicRequest *request, PsychicResponse* r
 
                 response.print((String)"<input type=\"hidden\" name=\"" + htmlEscape(p->name().c_str()) + "\" value=\"" + htmlEscape(p->value().c_str()) + "\">");
             }
+            printPendingApprovalToken(&response);
             response.print("</form>");
         }
         response.print("</div>");

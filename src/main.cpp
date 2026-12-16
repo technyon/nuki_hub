@@ -1132,6 +1132,14 @@ void processNetworkTask(const bool& firstRun)
         mqttLogger->flushBacklog();
     }
     updateWebSerial(connected);
+    if(webCfgServer != nullptr)
+    {
+        webCfgServer->expirePendingApprovalRequest();
+    }
+    if(webCfgServerSSL != nullptr)
+    {
+        webCfgServerSSL->expirePendingApprovalRequest();
+    }
     if(connected && bridgeApi != nullptr)
     {
         bridgeApi->update();
