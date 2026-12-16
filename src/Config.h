@@ -38,6 +38,9 @@
 #define NUKI_HUB_HW (char*)"ESP32-S3 (No PSRAM)"
 #define BOOT_BUTTON_GPIO (gpio_num_t)0
 #endif
+#elif defined(CONFIG_IDF_TARGET_ESP32S31)
+#define NUKI_HUB_HW (char*)"ESP32-S31"
+#define BOOT_BUTTON_GPIO (gpio_num_t)61
 #elif defined(CONFIG_IDF_TARGET_ESP32C5)
 #define NUKI_HUB_HW (char*)"ESP32-C5"
 #define BOOT_BUTTON_GPIO (gpio_num_t)28

@@ -14,6 +14,7 @@ enum class OtaImage
     Esp32S3,
     Esp32S3Oct,
     Esp32S3NoPsram,
+    Esp32S31,
     Esp32C5,
     Esp32C6,
     Esp32C61,

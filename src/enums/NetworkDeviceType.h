@@ -18,5 +18,6 @@ enum class NetworkDeviceType
     Waveshare_ESP32_P4_NANO,
     Waveshare_ESP32_P4_Module_DEV_KIT,
     ESP32_P4_Function_EV_Board,
+    ESP32_S31_Function_CoreBoard,
     CUSTOM
 };

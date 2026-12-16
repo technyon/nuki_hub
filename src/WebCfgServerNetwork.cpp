@@ -147,6 +147,7 @@ const std::vector<std::pair<String, String>> WebCfgServer::getNetworkDetectionOp
     options.push_back(std::make_pair("15", "Waveshare ESP32-P4-NANO"));
     options.push_back(std::make_pair("16", "Waveshare ESP32-P4-Module-DEV-KIT"));
     options.push_back(std::make_pair("17", "ESP32-P4-Function-EV-Board"));
+    options.push_back(std::make_pair("18", "ESP32-S31-Function-CoreBoard-1"));
     options.push_back(std::make_pair("11", "Custom LAN module"));
 
     return options;

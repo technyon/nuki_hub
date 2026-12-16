@@ -120,6 +120,17 @@ NetworkDevice *NetworkDeviceInstantiator::Create(NetworkDeviceType networkDevice
                                     ETH_CLOCK_GPIO0_IN);
         break;
 #endif
+#if defined(CONFIG_IDF_TARGET_ESP32S31)
+    case NetworkDeviceType::ESP32_S31_Function_CoreBoard:
+        device = new EthernetDevice(hostname, preferences, ipConfiguration, "ESP32-S31-Function-CoreBoard-1",
+                                    NUKI_ETH_PHY_ADDR_AUTO,
+                                    7,
+                                    5,
+                                    6,
+                                    ETH_PHY_YT8531DC,
+                                    ETH_CLOCK_GPIO0_IN);
+        break;
+#endif
     case NetworkDeviceType::CUSTOM:
     {
         int custPHY = preferences->getInt(preference_network_custom_phy, 0);

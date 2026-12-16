@@ -20,7 +20,7 @@ An independent Android port (smart locks only, running on an always-on tablet or
 - Nuki Hub is compiled against all ESP32 models with Wi-Fi and Bluetooth Low Energy (BLE) which are supported by ESP-IDF and pioarduino.
 - Tested stable builds are provided for the ESP32, ESP32-S3, ESP32-C3, ESP32-C5, ESP32-C6, ESP32-C61 module and ESP32-H2.
 - A build for ESP32-P4 with the ESP32-C6 is provided but has stability issues, and is not recommended
-- Untested builds are provided for the ESP32-Solo1 and ESP32-P4 with the ESP32-C5 module (as the developers don't own these devices).
+- Untested builds are provided for the ESP32-Solo1, ESP32-S31 and ESP32-P4 with the ESP32-C5 module (as the developers don't own these devices).
 
 <b>Not supported ESP32 devices:</b>
 - The ESP32-S2 has no built-in BLE and as such can't run Nuki Hub.
@@ -57,6 +57,7 @@ As an alternative to Wi-Fi (which is available on any supported ESP32), the foll
 - [Waveshare ESP32-P4-NANO](https://www.waveshare.com/esp32-p4-nano.htm)
 - [Waveshare ESP32-P4-Module-DEV-KIT](https://www.waveshare.com/esp32-p4-module-dev-kit.htm)
 - [Espressif ESP32-P4-Function-EV-Board](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32p4/esp32-p4-function-ev-board/index.html)
+- [Espressif ESP32-S31-Function-CoreBoard-1 (UNTESTED)](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s31/esp32-s31-function-coreboard-1/index.html)
   
 In principle all ESP32 (and variants) devices with built-in ethernet port are supported, but might require additional setup using the "Custom LAN setup" option.
 See the "[Connecting via Ethernet](#connecting-via-ethernet-optional)" section for more information.
@@ -81,7 +82,7 @@ Nuki Hub uses both CPU cores (if available) to process tasks (e.g. HTTP server/M
 
 Other considerations:
 - If Ethernet/PoE is required: ESP32-P4 with ESP32-C6 or ESP32-C5 module or ESP32-S3 with PSRAM in combination with a SPI Ethernet module ([W5500](https://www.aliexpress.com/w/wholesale-w5500.html)) and [PoE to Ethernet and USB type B/C splitter](https://aliexpress.com/w/wholesale-poe-splitter-usb-c.html) or the LilyGO-T-ETH ELite, LilyGO-T-ETH-Lite-ESP32S3 or M5stack Atom S3R with the M5stack AtomPoe W5500 module
-- If WIFI6 is required: ESP32-P4 with ESP32-C6 or ESP32-C5 module, ESP32-C5, ESP32-C6 or ESP32-C61
+- If WIFI6 is required: ESP32-P4 with ESP32-C6 or ESP32-C5 module, ESP32-C5, ESP32-C6, ESP32-C61 or ESP32-S31
 
 Recommended devices ranked best-to-worst:
 - ESP32-P4 with ESP32-C5 module (UNTESTED)
@@ -1122,7 +1123,7 @@ Now connect via Wi-Fi and change the network hardware to "Generic W5500".<br>
 
 If Ethernet hardware isn't detected or initialised properly after changing the network device, Wi-Fi will be used as a fallback.<br>
 <br>
-Note: LAN8720 modules are only supported on the ESP32, ESP32-P4 and ESP32-Solo1, not on the ESP32-S3, ESP32-C3, ESP32-C5, ESP-C6 or ESP-C61<br>
+Note: LAN8720 modules are only supported on the ESP32, ESP32-P4 and ESP32-Solo1, not on the ESP32-S3, ESP32-S31, ESP32-C3, ESP32-C5, ESP-C6 or ESP-C61<br>
 
 ## Debugging crashes
 
