@@ -58,7 +58,7 @@
 #define preference_bridge_api_enabled (char*)"bridgeApi"
 #define preference_bridge_api_token (char*)"bridgeToken"
 #define preference_bridge_api_callbacks (char*)"bridgeCb"
-#define preference_auth_max_entries (char*)"authmaxentry"
+#define preference_auth_max_entries (char*)"authEntMax"
 #define preference_auth_info_enabled (char*)"authInfoEna"
 #define preference_auth_topic_per_entry (char*)"authPerEntry"
 #define preference_auth_ha_by_auth_id (char*)"authHaById"
@@ -297,6 +297,7 @@ inline void initPreferences(Preferences* preferences)
         preferences->putInt(preference_ble_general_timeout, 10000);
         preferences->putInt(preference_ble_command_timeout, 3000);
         preferences->putInt(preference_authlog_max_entries, MAX_AUTHLOG);
+        preferences->putInt(preference_auth_max_entries, MAX_AUTH);
         preferences->putInt(preference_keypad_max_entries, MAX_KEYPAD);
         preferences->putInt(preference_timecontrol_max_entries, MAX_TIMECONTROL);
         preferences->putInt(preference_query_interval_hybrid_lockstate, 600);
@@ -334,6 +335,14 @@ inline void initPreferences(Preferences* preferences)
         Log->println(lastConfigVer);
         Log->print("Current config version: ");
         Log->println(NUKI_HUB_VERSION_INT);
+
+        // Up to 10.01 and in the 10.02 nightlies the authorization entry limit was stored under the
+        // auth log limit's key, so both were one value: keep it for the authorization entries. Not
+        // tied to a config version, because the 10.02 nightlies already stored config version 1002.
+        if(!preferences->isKey(preference_auth_max_entries) && preferences->isKey(preference_authlog_max_entries))
+        {
+            preferences->putInt(preference_auth_max_entries, preferences->getInt(preference_authlog_max_entries, MAX_AUTH));
+        }
 
         if(lastConfigVer >= NUKI_HUB_VERSION_INT && lastConfigVer < 20000)
         {
@@ -642,7 +651,7 @@ private:
         preference_cred_session_lifetime, preference_cred_session_lifetime_remember, preference_cred_session_lifetime_duo, preference_cred_session_lifetime_duo_remember,
         preference_cred_bypass_gpio_high, preference_cred_bypass_gpio_low, preference_cred_session_lifetime_totp, preference_cred_session_lifetime_totp_remember,
         preference_ble_general_timeout, preference_ble_command_timeout, preference_setup_hidden, preference_status_led_brightness,
-        preference_status_led_order
+        preference_status_led_order, preference_auth_max_entries
     };
     std::vector<char*> _uintPrefs =
     {
