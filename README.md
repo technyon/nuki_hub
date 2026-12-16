@@ -333,7 +333,7 @@ The former options "Retry command sent using official MQTT over BLE if failed" (
 - Nuki Lock enabled: Enable if you want Nuki Hub to connect to a Nuki Lock (All versions)
 - Nuki Smartlock Ultra/Go/5th gen enabled: Enable if you want Nuki Hub to connect to a Nuki Lock Ultra/Go/5th gen Pro
 - Nuki Opener enabled: Enable if you want Nuki Hub to connect to a Nuki Opener
-- Lock: Nuki Bridge is running alongside Nuki Hub: Enable to allow Nuki Hub to co-exist with a Nuki Bridge by registering Nuki Hub as an (smartphone) app instead of a bridge. Changing this setting will require re-pairing. Enabling this setting is strongly discouraged as described in the "[Pairing with a Nuki Lock or Opener](#pairing-with-a-nuki-lock-10-40-or-opener)" section of this README, ***unless when used in [Hybrid mode](/HYBRID.md) (Official MQTT / Nuki Hub co-existance)***
+- Lock: Nuki Bridge is running alongside Nuki Hub: Enable to allow Nuki Hub to co-exist with a Nuki Bridge by registering Nuki Hub as an (smartphone) app instead of a bridge. Changing this setting will require re-pairing. Enabling this setting is strongly discouraged as described in the "[Pairing with a Nuki Lock or Opener](#pairing-with-a-nuki-lock-10-40-or-opener)" section of this README, ***unless when used in [Hybrid mode](/HYBRID.md) (Official MQTT / Nuki Hub co-existence)***
 - Opener: Nuki Bridge is running alongside Nuki Hub: Enable to allow Nuki Hub to co-exist with a Nuki Bridge by registering Nuki Hub as an (smartphone) app instead of a bridge. Changing this setting will require re-pairing. Enabling this setting is strongly discouraged as described in the "[Pairing with a Nuki Lock or Opener](#pairing-with-a-nuki-lock-10-40-or-opener)" section of this README
 - Force Lock ID to current ID / Force Opener ID to current ID: Enable to force the current device ID, irrespective of the config received from the device.
 - Force Lock Keypad connected / Force Opener Keypad: Enable to force Nuki Hub to function as if a keypad was connected, irrespective of the config received from the device.
@@ -524,8 +524,8 @@ The maximum entry counts for keypad codes, time control, authorizations and the 
 - lock/authorizationName: If enabled in the web interface, this node returns the authorization name of the last lock action.
 - lock/commandResult: Result of the last action as reported by Nuki library: success, failed, timeOut, working, notPaired, error, undefined.
 - lock/doorSensorState: State of the door sensor: unavailable, deactivated, doorClosed, doorOpened, doorStateUnknown, calibrating.
-- lock/doorsensorOverride: Allows to override the door sensor state. This can be used to update the lock from an external door sensor. Set to 0 for door closed, 1 for door open. After completion will be set to "success" or" "failed".
-- lock/rssi: The signal strenght of the Nuki Lock as measured by the ESP32 and expressed by the RSSI Value in dBm.
+- lock/doorsensorOverride: Allows to override the door sensor state. This can be used to update the lock from an external door sensor. Set to 0 for door closed, 1 for door open. After completion will be set to "success" or "failed".
+- lock/rssi: The signal strength of the Nuki Lock as measured by the ESP32 and expressed by the RSSI Value in dBm.
 - lock/address: The BLE address of the Nuki Lock.
 - lock/retry: Reports the current number of retries for the current command. 0 when command is successful, "failed" if the number of retries is greater than the maximum configured number of retries.
 
@@ -1012,7 +1012,7 @@ Examples:
 
 The lock can be controlled via GPIO. To trigger actions, a connection to ground has to be present for at least 300ms (or to +3.3V for "General input (pull-down)"). <br>
 <br>
-To enable GPIO control, go the the "GPIO Configuration" page where each GPIO can e configured for a specific role:
+To enable GPIO control, go to the "GPIO Configuration" page where each GPIO can be configured for a specific role:
 - Disabled: The GPIO is disabled
 - Input: Lock: When connect to Ground, a lock command is sent to the lock
 - Input: Unlock: When connect to Ground, an unlock command is sent to the lock
@@ -1104,7 +1104,7 @@ Notes:
 ## Connecting via Ethernet (Optional)
 
 If you prefer to connect to via Ethernet instead of Wi-Fi, you either use one of the supported ESP32 modules with built-in ethernet (see "[Supported devices](#supported-devices)" section)
-or wire a seperate SPI Ethernet module.<Br>
+or wire a separate SPI Ethernet module.<Br>
 Currently the Wiznet W5x00 Module (W5100, W5200, W5500), DN9051 and KSZ8851SNL chips are supported.<br>
 To use a supported module, flash the firmware, connect via Wi-Fi and select the correct network hardware in the "Network Configuration" section.
 
@@ -1144,7 +1144,7 @@ Click Run and check the output to find in which function the crash occurs and co
 First, make sure the firmware version of the Nuki device is up-to-date, older versions have issues pairing.<br>
 
 Check that pairing is allowed. In the Nuki smartphone app, go to "Settings" --> "Features & Configuration" --> "Button & LED" and make sure "Bluetooth Pairing" is enabled.<br>
-Next press the button for several seconds untill the LED light remains lit.
+Next press the button for several seconds until the LED light remains lit.
 
 On some devices, such as the [M5Stack PoESP32 Unit](https://docs.m5stack.com/en/unit/poesp32) the Bluetooth reception is very poor (range less than one meter).<br>
 The reason is that some modules do not have an antenna on the PCB, but only an IPEX connector.<br>
@@ -1201,7 +1201,7 @@ Navigate to "MQTT Configuration" and change the "MQTT Nuki Hub Path" in the "Bro
 
 ### The Nuki battery is draining quickly.
 
-This often is a result of enabling "Nuki Bridge is running alongside Nuki Hub" when not using [Hybrid mode](/HYBRID.md) (Official MQTT / Nuki Hub co-existance).<br>
+This often is a result of enabling "Nuki Bridge is running alongside Nuki Hub" when not using [Hybrid mode](/HYBRID.md) (Official MQTT / Nuki Hub co-existence).<br>
 Doing so will cause Nuki Hub to constantly query the lock and as such cause excessive battery drain.<br>
 To prevent this behaviour, unpair Nuki Hub, disable "Nuki Bridge is running alongside Nuki Hub", and re-pair.<br>
 <br>
