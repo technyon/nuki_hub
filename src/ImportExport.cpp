@@ -158,7 +158,7 @@ int ImportExport::checkDuoAuth(PsychicRequest *request)
         const PsychicWebParameter* p = request->getParam("id");
         String id = p->value();
         DuoAuthLib duoAuth;
-        if(_duoActiveRequest && _duoCheckIP == request->client()->localIP().toString() && id == _duoCheckId)
+        if(_duoActiveRequest && _duoCheckIP == request->client()->remoteIP().toString() && id == _duoCheckId)
         {
             duoAuth.begin(duo_host, duo_ikey, duo_skey, &timeinfo);
 
@@ -184,7 +184,7 @@ int ImportExport::checkDuoAuth(PsychicRequest *request)
                     {
                         int64_t durationLength = 60*60*_preferences->getInt(preference_cred_session_lifetime_duo_remember, 720);
 
-                        if (!_sessionsOpts[request->client()->localIP().toString()])
+                        if (!_sessionsOpts[request->client()->remoteIP().toString()])
                         {
                             durationLength = _preferences->getInt(preference_cred_session_lifetime_duo, 3600);
                         }
@@ -200,7 +200,7 @@ int ImportExport::checkDuoAuth(PsychicRequest *request)
                     }
                     else
                     {
-                        _sessionsOpts[request->client()->localIP().toString() + "approve"] = true;
+                        _sessionsOpts[request->client()->remoteIP().toString() + "approve"] = true;
                     }
                     return 1;
                 }
@@ -223,7 +223,7 @@ int ImportExport::checkDuoAuth(PsychicRequest *request)
                     }
                     else
                     {
-                        _sessionsOpts[request->client()->localIP().toString() + "approve"] = false;
+                        _sessionsOpts[request->client()->remoteIP().toString() + "approve"] = false;
                     }
                     return 0;
                 }

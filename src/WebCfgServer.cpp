@@ -671,9 +671,9 @@ void WebCfgServer::initialize()
                     return sendSettings(request, resp, true);
                 }
 
-                if(_importExport->_sessionsOpts[request->client()->localIP().toString() + "approve"])
+                if(_importExport->_sessionsOpts[request->client()->remoteIP().toString() + "approve"])
                 {
-                    _importExport->_sessionsOpts[request->client()->localIP().toString() + "approve"] = false;
+                    _importExport->_sessionsOpts[request->client()->remoteIP().toString() + "approve"] = false;
                     return sendSettings(request, resp);
                 }
                 else if(timeSynced && request->hasParam("totpkey") && _importExport->getTOTPEnabled())
@@ -684,7 +684,7 @@ void WebCfgServer::initialize()
                         String totpkey = pass->value();
                         if (_importExport->checkTOTP(&totpkey))
                         {
-                            _importExport->_sessionsOpts[request->client()->localIP().toString() + "approve"] = false;
+                            _importExport->_sessionsOpts[request->client()->remoteIP().toString() + "approve"] = false;
                             return sendSettings(request, resp);
                         }
                     }
@@ -943,7 +943,7 @@ void WebCfgServer::initialize()
 
                 if(_preferences->getBool(preference_cred_duo_approval, false) && (_importExport->getTOTPEnabled() || _duoEnabled))
                 {
-                    if(!_importExport->_sessionsOpts[request->client()->localIP().toString() + "approve"])
+                    if(!_importExport->_sessionsOpts[request->client()->remoteIP().toString() + "approve"])
                     {
                         bool approved = false;
                         if(timeSynced && request->hasParam("totpkey") && _importExport->getTOTPEnabled())
@@ -954,14 +954,14 @@ void WebCfgServer::initialize()
                                 String totpkey = pass->value();
                                 if (_importExport->checkTOTP(&totpkey))
                                 {
-                                    _importExport->_sessionsOpts[request->client()->localIP().toString() + "approve"] = false;
+                                    _importExport->_sessionsOpts[request->client()->remoteIP().toString() + "approve"] = false;
                                     approved = true;
                                 }
                             }
                         }
                         else if(!timeSynced && _importExport->getBypassEnabled() && isAuthenticated(request, 3))
                         {
-                            _importExport->_sessionsOpts[request->client()->localIP().toString() + "approve"] = false;
+                            _importExport->_sessionsOpts[request->client()->remoteIP().toString() + "approve"] = false;
                             approved = true;
                         }
 
@@ -993,7 +993,7 @@ void WebCfgServer::initialize()
                     }
                     else
                     {
-                        _importExport->_sessionsOpts[request->client()->localIP().toString() + "approve"] = false;
+                        _importExport->_sessionsOpts[request->client()->remoteIP().toString() + "approve"] = false;
                         restorePendingApprovalRequest(request, value);
                     }
                 }
