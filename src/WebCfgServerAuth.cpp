@@ -167,12 +167,12 @@ bool WebCfgServer::useTOTP(PsychicRequest *request)
         return false;
     }
 
-    return !_duoEnabled || _importExport->_sessionsOpts[request->client()->localIP().toString() + "totp"].as<bool>();
+    return !_duoEnabled || _importExport->_sessionsOpts[request->client()->remoteIP().toString() + "totp"].as<bool>();
 }
 
 int WebCfgServer::doAuthentication(PsychicRequest *request)
 {
-    if (!_network->isApOpen() && _preferences->getString(preference_bypass_proxy, "") != "" && request->client()->localIP().toString() == _preferences->getString(preference_bypass_proxy, ""))
+    if (!_network->isApOpen() && _preferences->getString(preference_bypass_proxy, "") != "" && request->client()->remoteIP().toString() == _preferences->getString(preference_bypass_proxy, ""))
     {
         return 4;
     }
@@ -225,17 +225,17 @@ int WebCfgServer::doAuthentication(PsychicRequest *request)
 
             if(_duoEnabled && isAuthenticated(request, 1))
             {
-                _importExport->_sessionsOpts[request->client()->localIP().toString() + "totp"] = false;
+                _importExport->_sessionsOpts[request->client()->remoteIP().toString() + "totp"] = false;
                 return 4;
             }
             else if(_importExport->getTOTPEnabled() && isAuthenticated(request, 2))
             {
-                _importExport->_sessionsOpts[request->client()->localIP().toString() + "totp"] = true;
+                _importExport->_sessionsOpts[request->client()->remoteIP().toString() + "totp"] = true;
                 return 4;
             }
             else if(!timeSynced && _importExport->getBypassEnabled() && isAuthenticated(request, 3))
             {
-                _importExport->_sessionsOpts[request->client()->localIP().toString() + "totp"] = false;
+                _importExport->_sessionsOpts[request->client()->remoteIP().toString() + "totp"] = false;
                 return 4;
             }
 
@@ -427,7 +427,7 @@ esp_err_t WebCfgServer::buildDuoHtml(PsychicRequest *request, PsychicResponse* r
         {
             int64_t durationLength = 60*60*_preferences->getInt(preference_cred_session_lifetime_duo_remember, 720);
 
-            if (!_importExport->_sessionsOpts[request->client()->localIP().toString()])
+            if (!_importExport->_sessionsOpts[request->client()->remoteIP().toString()])
             {
                 durationLength = _preferences->getInt(preference_cred_session_lifetime_duo, 3600);
             }
@@ -442,7 +442,7 @@ esp_err_t WebCfgServer::buildDuoHtml(PsychicRequest *request, PsychicResponse* r
             }
         }
 
-        _importExport->setDuoCheckIP(request->client()->localIP().toString());
+        _importExport->setDuoCheckIP(request->client()->remoteIP().toString());
         _importExport->setDuoCheckId(buffer);
 
         response.beginSend();
@@ -496,7 +496,7 @@ bool WebCfgServer::processLogin(PsychicRequest *request, PsychicResponse* resp)
                     durationLength = _preferences->getInt(preference_cred_session_lifetime, 3600);
                 }
 
-                _importExport->_sessionsOpts[request->client()->localIP().toString()] = request->hasParam("remember");
+                _importExport->_sessionsOpts[request->client()->remoteIP().toString()] = request->hasParam("remember");
 
                 if (!_isSSL)
                 {
@@ -513,7 +513,7 @@ bool WebCfgServer::processLogin(PsychicRequest *request, PsychicResponse* resp)
                 _sessionProvider->httpSessions()[buffer] = time_us + (durationLength*1000000L);
                 _sessionProvider->saveSessions();
 
-                _importExport->_sessionsOpts[request->client()->localIP().toString() + "totp"] = request->hasParam("totp");
+                _importExport->_sessionsOpts[request->client()->remoteIP().toString() + "totp"] = request->hasParam("totp");
 
                 return true;
             }
@@ -588,7 +588,7 @@ bool WebCfgServer::processTOTP(PsychicRequest *request, PsychicResponse* resp)
                     sprintf(buffer + (i * 8), "%08lx", (unsigned long int)esp_random());
                 }
 
-                if (!_importExport->_sessionsOpts[request->client()->localIP().toString()])
+                if (!_importExport->_sessionsOpts[request->client()->remoteIP().toString()])
                 {
                     durationLength = _preferences->getInt(preference_cred_session_lifetime_totp, 3600);
                 }
@@ -959,7 +959,7 @@ void WebCfgServer::processCredentialsArgs(PsychicRequest *request, ProcessArgsSt
                 state.restartServicesNoReconnect = true;
                 state.clearSession = true;
                 state.newMFA = true;
-                _importExport->_sessionsOpts[request->client()->localIP().toString() + "totp"] = true;
+                _importExport->_sessionsOpts[request->client()->remoteIP().toString() + "totp"] = true;
             }
         }
     }
