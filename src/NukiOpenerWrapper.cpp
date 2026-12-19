@@ -280,11 +280,13 @@ void NukiOpenerWrapper::checkLockAction(const int64_t& ts)
     if(_nextLockAction != (NukiOpener::LockAction)0xff)
     {
         int retryCount = 0;
+        NukiOpener::LockAction sentAction = _nextLockAction;
 
         Nuki::CmdResult result = _nukiRetryHandler->retryComm([&]()
         {
              Nuki::CmdResult cmdResult;
-             cmdResult = _nukiOpener.lockAction(_nextLockAction, 0, 0);
+             sentAction = _nextLockAction;
+             cmdResult = _nukiOpener.lockAction(sentAction, 0, 0);
              char resultStr[15] = {0};
              NukiLock::cmdResultToString(cmdResult, resultStr);
              _network->publishCommandResult(resultStr);
@@ -302,9 +304,14 @@ void NukiOpenerWrapper::checkLockAction(const int64_t& ts)
             return cmdResult;
         });
 
-        if(result == Nuki::CmdResult::Success)
+        // A lock action that arrived while this one was sent stays queued and runs next
+        if(_nextLockAction == sentAction)
         {
             _nextLockAction = (NukiOpener::LockAction) 0xff;
+        }
+
+        if(result == Nuki::CmdResult::Success)
+        {
             _network->publishRetry("--");
             retryCount = 0;
             Log->println("Opener: updating status after action");
@@ -315,7 +322,6 @@ void NukiOpenerWrapper::checkLockAction(const int64_t& ts)
             Log->println("Opener: Maximum number of retries exceeded, aborting.");
             _network->publishRetry("failed");
             retryCount = 0;
-            _nextLockAction = (NukiOpener::LockAction) 0xff;
         }
     }
 }

@@ -307,11 +307,13 @@ void NukiWrapper::checkLockAction(const int64_t& ts)
     if(_nextLockAction != (NukiLock::LockAction)0xff)
     {
         int retryCount = 0;
+        NukiLock::LockAction sentAction = _nextLockAction;
 
         Nuki::CmdResult result = _nukiRetryHandler->retryComm([&]()
         {
              Nuki::CmdResult cmdResult;
-             cmdResult = _nukiLock.lockAction(_nextLockAction, 0, 0);
+             sentAction = _nextLockAction;
+             cmdResult = _nukiLock.lockAction(sentAction, 0, 0);
              char resultStr[15] = {0};
              NukiLock::cmdResultToString(cmdResult, resultStr);
              _network->publishCommandResult(resultStr);
@@ -329,9 +331,14 @@ void NukiWrapper::checkLockAction(const int64_t& ts)
             return cmdResult;
         });
 
-        if(result == Nuki::CmdResult::Success)
+        // A lock action that arrived while this one was sent stays queued and runs next
+        if(_nextLockAction == sentAction)
         {
             _nextLockAction = (NukiLock::LockAction) 0xff;
+        }
+
+        if(result == Nuki::CmdResult::Success)
+        {
             _network->publishRetry("--");
             retryCount = 0;
             if(!_nukiOfficial->getOffConnected())
@@ -350,7 +357,6 @@ void NukiWrapper::checkLockAction(const int64_t& ts)
             Log->println("Lock: Maximum number of retries exceeded, aborting.");
             _network->publishRetry("failed");
             retryCount = 0;
-            _nextLockAction = (NukiLock::LockAction) 0xff;
         }
     }
 }
