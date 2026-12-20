@@ -2,8 +2,8 @@
 
 #include "sdkconfig.h"
 
-#define NUKI_HUB_VERSION "10.02"
-#define NUKI_HUB_VERSION_INT (uint32_t)1002
+#define NUKI_HUB_VERSION "10.03"
+#define NUKI_HUB_VERSION_INT (uint32_t)1003
 #define NUKI_HUB_BUILD "unknownbuildnr"
 #define NUKI_HUB_DATE "2026-11-03"
 
