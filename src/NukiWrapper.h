@@ -136,6 +136,8 @@ private:
     bool updateKeyTurnerState();
     void updateBatteryState();
     void updateKeypadInfo();
+    void updateGeneralStatistics();
+    void updateDailyStatistics(bool retrieved);
     void updateKeypadConfig();
     void applyKeypadConfig();
     void updateFingerprints(bool retrieved);
@@ -236,6 +238,10 @@ private:
     int64_t _waitAuthLogUpdateTs = 0;
     int64_t _waitKeypadUpdateTs = 0;
     int64_t _waitFingerprintUpdateTs = 0;
+    // Older locks refuse the statistics requests: after one refusal they are not asked again.
+    bool _generalStatisticsSupported = true;
+    bool _dailyStatisticsSupported = true;
+    int64_t _waitDailyStatisticsTs = 0;
     int64_t _waitTimeControlUpdateTs = 0;
     int64_t _waitAuthUpdateTs = 0;
     int64_t _nextTimeUpdateTs = 0;
