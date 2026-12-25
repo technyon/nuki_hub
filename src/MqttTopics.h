@@ -84,6 +84,13 @@
 #define mqtt_topic_keypad_json_action (char*)"/keypad/actionJson"
 #define mqtt_topic_keypad_json_command_result (char*)"/keypad/commandResultJson"
 #define mqtt_topic_keypad_json_result (char*)"/keypad/result"
+#define mqtt_topic_keypad_info_json (char*)"/keypad/infoJson"
+#define mqtt_topic_keypad_config_json (char*)"/keypad/configJson"
+#define mqtt_topic_keypad_config_action (char*)"/keypad/configAction"
+#define mqtt_topic_keypad_config_command_result (char*)"/keypad/configCommandResult"
+#define mqtt_topic_keypad_fingerprints_json (char*)"/keypad/fingerprintsJson"
+#define mqtt_topic_keypad_fingerprint_action (char*)"/keypad/fingerprintAction"
+#define mqtt_topic_keypad_fingerprint_command_result (char*)"/keypad/fingerprintCommandResult"
 
 #define mqtt_topic_timecontrol (char*)"/timecontrol"
 #define mqtt_topic_timecontrol_entries (char*)"/timecontrol/entries"
@@ -144,7 +151,7 @@ private:
         mqtt_topic_battery_max_turn_current, mqtt_topic_battery_lock_distance, mqtt_topic_battery_keypad_critical, mqtt_topic_battery_doorsensor_critical,
         mqtt_topic_battery_basic_json,mqtt_topic_battery_advanced_json, mqtt_topic_keypad, mqtt_topic_keypad_codes, mqtt_topic_keypad_command_action,
         mqtt_topic_keypad_command_id, mqtt_topic_keypad_command_name, mqtt_topic_keypad_command_code, mqtt_topic_keypad_command_enabled, mqtt_topic_keypad_command_result,
-        mqtt_topic_keypad_json, mqtt_topic_keypad_json_action, mqtt_topic_keypad_json_command_result, mqtt_topic_timecontrol, mqtt_topic_timecontrol_entries,
+        mqtt_topic_keypad_json, mqtt_topic_keypad_json_action, mqtt_topic_keypad_json_command_result, mqtt_topic_keypad_info_json, mqtt_topic_keypad_config_json, mqtt_topic_keypad_config_action, mqtt_topic_keypad_config_command_result, mqtt_topic_keypad_fingerprints_json, mqtt_topic_keypad_fingerprint_action, mqtt_topic_keypad_fingerprint_command_result, mqtt_topic_timecontrol, mqtt_topic_timecontrol_entries,
         mqtt_topic_timecontrol_json, mqtt_topic_timecontrol_action, mqtt_topic_timecontrol_command_result, mqtt_topic_auth, mqtt_topic_auth_entries,
         mqtt_topic_auth_json, mqtt_topic_auth_action, mqtt_topic_auth_command_result, mqtt_topic_info_hardware_version, mqtt_topic_info_firmware_version,
         mqtt_topic_info_nuki_hub_version, mqtt_topic_info_nuki_hub_build, mqtt_topic_info_nuki_hub_latest, mqtt_topic_info_nuki_hub_ip, mqtt_topic_reset,

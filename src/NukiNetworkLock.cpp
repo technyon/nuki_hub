@@ -73,6 +73,8 @@ void NukiNetworkLock::initialize()
     _network->initTopic(_mqttPath, mqtt_topic_auth_action, "--");
     _network->initTopic(_mqttPath, mqtt_topic_timecontrol_action, "--");
     _network->initTopic(_mqttPath, mqtt_topic_keypad_json_action, "--");
+    _network->initTopic(_mqttPath, mqtt_topic_keypad_config_action, "--");
+    _network->initTopic(_mqttPath, mqtt_topic_keypad_fingerprint_action, "--");
     _network->initTopic(_mqttPath, mqtt_topic_lock_log_rolling, "");
     _network->initTopic(_mqttPath, mqtt_topic_lock_retry, "0");
 
@@ -108,6 +110,9 @@ void NukiNetworkLock::initialize()
         _network->removeTopic(_mqttPath, mqtt_topic_battery_max_turn_current);
         _network->removeTopic(_mqttPath, mqtt_topic_battery_lock_distance);
         _network->removeTopic(_mqttPath, mqtt_topic_battery_keypad_critical);
+        _network->removeTopic(_mqttPath, mqtt_topic_keypad_info_json);
+        _network->removeTopic(_mqttPath, mqtt_topic_keypad_config_json);
+        _network->removeTopic(_mqttPath, mqtt_topic_keypad_fingerprints_json);
     }
 
     if(!_preferences->getBool(preference_conf_info_enabled, true))
@@ -140,6 +145,8 @@ void NukiNetworkLock::initialize()
 
         _network->subscribe(_mqttPath, mqtt_topic_query_keypad);
         _network->subscribe(_mqttPath, mqtt_topic_keypad_json_action);
+        _network->subscribe(_mqttPath, mqtt_topic_keypad_config_action);
+        _network->subscribe(_mqttPath, mqtt_topic_keypad_fingerprint_action);
     }
 
     if(_preferences->getBool(preference_timecontrol_control_enabled))
@@ -396,6 +403,36 @@ void NukiNetworkLock::onMqttDataReceived(const char* topic, byte* payload, const
         }
 
         _nukiPublisher->publishString(mqtt_topic_config_action, "--", true);
+    }
+
+    if(comparePrefixedPath(topic, mqtt_topic_keypad_fingerprint_action))
+    {
+        if(strcmp(data, "") == 0 || strcmp(data, "--") == 0)
+        {
+            return;
+        }
+
+        if(_fingerprintActionReceivedCallback != NULL)
+        {
+            _fingerprintActionReceivedCallback(data);
+        }
+
+        _nukiPublisher->publishString(mqtt_topic_keypad_fingerprint_action, "--", true);
+    }
+
+    if(comparePrefixedPath(topic, mqtt_topic_keypad_config_action))
+    {
+        if(strcmp(data, "") == 0 || strcmp(data, "--") == 0)
+        {
+            return;
+        }
+
+        if(_keypadConfigReceivedCallback != NULL)
+        {
+            _keypadConfigReceivedCallback(data);
+        }
+
+        _nukiPublisher->publishString(mqtt_topic_keypad_config_action, "--", true);
     }
 
     if(comparePrefixedPath(topic, mqtt_topic_keypad_json_action))
@@ -859,6 +896,54 @@ void NukiNetworkLock::publishCommandResult(const char *resultStr)
 void NukiNetworkLock::publishLockstateCommandResult(const char *resultStr)
 {
     _nukiPublisher->publishString(mqtt_topic_query_lockstate_command_result, resultStr, true);
+}
+
+void NukiNetworkLock::publishKeypadInfo(const Nuki::AccessoryInfo& info)
+{
+    JsonDocument json;
+    NukiJson::accessoryInfo(info, json.to<JsonObject>());
+    serializeJson(json, _buffer, _bufferSize);
+    _nukiPublisher->publishString(mqtt_topic_keypad_info_json, _buffer, true);
+}
+
+void NukiNetworkLock::publishKeypadConfig(const Nuki::Keypad2Config& config)
+{
+    JsonDocument json;
+    NukiJson::keypad2Config(config, json.to<JsonObject>());
+    serializeJson(json, _buffer, _bufferSize);
+    _nukiPublisher->publishString(mqtt_topic_keypad_config_json, _buffer, true);
+}
+
+void NukiNetworkLock::publishKeypadConfigCommandResult(const char* result)
+{
+    _nukiPublisher->publishString(mqtt_topic_keypad_config_command_result, result, true);
+}
+
+void NukiNetworkLock::setKeypadConfigReceivedCallback(void (*keypadConfigReceivedCallback)(const char*))
+{
+    _keypadConfigReceivedCallback = keypadConfigReceivedCallback;
+}
+
+void NukiNetworkLock::publishFingerprints(const std::list<Nuki::FingerprintEntry>& entries)
+{
+    JsonDocument json;
+    JsonArray list = json.to<JsonArray>();
+    for(const auto& entry : entries)
+    {
+        NukiJson::fingerprintEntry(entry, list.add<JsonObject>());
+    }
+    serializeJson(json, _buffer, _bufferSize);
+    _nukiPublisher->publishString(mqtt_topic_keypad_fingerprints_json, _buffer, true);
+}
+
+void NukiNetworkLock::publishFingerprintCommandResult(const char* result)
+{
+    _nukiPublisher->publishString(mqtt_topic_keypad_fingerprint_command_result, result, true);
+}
+
+void NukiNetworkLock::setFingerprintActionReceivedCallback(void (*fingerprintActionReceivedCallback)(const char*))
+{
+    _fingerprintActionReceivedCallback = fingerprintActionReceivedCallback;
 }
 
 void NukiNetworkLock::publishBatteryReport(const NukiLock::BatteryReport& batteryReport)

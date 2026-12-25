@@ -592,6 +592,12 @@ The maximum entry counts for keypad codes, time control, authorizations and the 
 
 ### Keypad
 
+- [lock/opener/]keypad/infoJson: What the lock or opener last heard from a Keypad 2, as JSON: nukiId, type, firmwareVersion, hardwareRevision, batteryVoltage (V), temperature and lastUpdate. Refreshed together with the battery report. Not published for a Keypad 1 (the device refuses the request).
+- [lock/opener/]keypad/configJson: The settings of a Keypad 2 as JSON: updatePending, ledBrightness (0-5), batteryType, buttonMode (0-1), lockAction (0-4), and on newer firmware nfcMode, nfcPollingInterval and theftDetection. Refreshed together with the device configuration.
+- [lock/opener/]keypad/configAction: Set to a JSON object with any of ledBrightness, batteryType, buttonMode and lockAction to change those settings, e.g. `{ "ledBrightness": 3 }`. Needs "Keypad control" enabled. The result (success, failed, invalidJson, invalidValue, noKeypadConfig or accessDenied) is published to keypad/configCommandResult.
+- [lock/opener/]keypad/fingerprintsJson: The fingerprints stored on a Keypad 2 as a JSON list: fingerprintId (64 hex digits), keypadCodeId and name. Refreshed together with the keypad codes.
+- [lock/opener/]keypad/fingerprintAction: Set to `{ "action": "update", "fingerprintId": "...", "name": "..." }` to rename a fingerprint or `{ "action": "delete", "fingerprintId": "..." }` to remove it. Needs "Keypad control" enabled. The result is published to keypad/fingerprintCommandResult. A new fingerprint can only be enrolled at the keypad with the Nuki app.
+
 - See the "[Keypad control](#keypad-control-optional)" section of this README.
 
 ### Time Control

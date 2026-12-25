@@ -55,6 +55,79 @@ void keypadEntry(const TEntry& entry, JsonVariant json, bool includeCode)
     json["allowedUntilTime"] = tod;
 }
 
+// What the lock or opener last heard from its Keypad 2. The voltage arrives in millivolts.
+template<typename TInfo>
+void accessoryInfo(const TInfo& info, JsonVariant json)
+{
+    char dt[20];
+    char version[16];
+
+    json["nukiId"] = info.accessoryNukiId;
+    json["type"] = info.accessoryType;
+    snprintf(version, sizeof(version), "%d.%d.%d", info.firmwareVersion[0], info.firmwareVersion[1], info.firmwareVersion[2]);
+    json["firmwareVersion"] = version;
+    snprintf(version, sizeof(version), "%d.%d", info.hardwareRevision[0], info.hardwareRevision[1]);
+    json["hardwareRevision"] = version;
+    json["batteryVoltage"] = (float)info.mostRecentBatteryVoltage / 1000.0;
+    json["temperature"] = (int8_t)info.mostRecentTemperature;
+    dateTime(dt, info.dateYear, info.dateMonth, info.dateDay, info.dateHour, info.dateMinute, info.dateSecond);
+    json["lastUpdate"] = dt;
+}
+
+// A fingerprint stored on a Keypad 2. Its id is 32 bytes, written as 64 hex digits.
+template<typename TEntry>
+void fingerprintEntry(const TEntry& entry, JsonVariant json)
+{
+    char id[65];
+    for(int i = 0; i < 32; i++)
+    {
+        snprintf(&id[i * 2], 3, "%02x", entry.fingerprintId[i]);
+    }
+    json["fingerprintId"] = id;
+    json["keypadCodeId"] = entry.keypadCodeId;
+    setName(json, "name", entry.name);
+}
+
+// Reads 64 hex digits into 32 bytes. False when the text is anything else.
+inline bool fingerprintIdFromHex(const char* hex, uint8_t out[32])
+{
+    if(hex == nullptr || strlen(hex) != 64)
+    {
+        return false;
+    }
+    for(int i = 0; i < 32; i++)
+    {
+        char pair[3] = {hex[i * 2], hex[i * 2 + 1], 0};
+        char* end = nullptr;
+        out[i] = (uint8_t)strtoul(pair, &end, 16);
+        if(end != pair + 2)
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+// The settings of a Keypad 2. The three NFC and theft fields are only there on firmware that sends them (255 = not sent).
+template<typename TConfig>
+void keypad2Config(const TConfig& config, JsonVariant json)
+{
+    json["updatePending"] = config.updatePending;
+    json["ledBrightness"] = config.ledBrightness;
+    json["batteryType"] = config.batteryType;
+    json["buttonMode"] = config.buttonMode;
+    json["lockAction"] = config.lockAction;
+    if(config.nfcMode != 255)
+    {
+        json["nfcMode"] = config.nfcMode;
+        json["nfcPollingInterval"] = config.nfcPollingInterval;
+    }
+    if(config.theftDetection != 255)
+    {
+        json["theftDetection"] = config.theftDetection;
+    }
+}
+
 template<typename TEntry, typename TLockActionToString>
 void timeControlEntry(const TEntry& entry, JsonVariant json, TLockActionToString lockActionToString)
 {

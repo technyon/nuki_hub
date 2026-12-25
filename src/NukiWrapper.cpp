@@ -1,4 +1,5 @@
 #include "NukiWrapper.h"
+#include "NukiJson.h"
 #include "UpdateRequest.h"
 #include "PreferencesKeys.h"
 #include "MqttTopics.h"
@@ -45,6 +46,8 @@ NukiWrapper::NukiWrapper(const std::string& deviceName, NukiDeviceId* deviceId, 
     network->setConfigUpdateReceivedCallback(nukiInst->onConfigUpdateReceivedCallback);
     network->setKeypadCommandReceivedCallback(nukiInst->onKeypadCommandReceivedCallback);
     network->setKeypadJsonCommandReceivedCallback(nukiInst->onKeypadJsonCommandReceivedCallback);
+    network->setKeypadConfigReceivedCallback(nukiInst->onKeypadConfigReceivedCallback);
+    network->setFingerprintActionReceivedCallback(nukiInst->onFingerprintActionReceivedCallback);
     network->setTimeControlCommandReceivedCallback(nukiInst->onTimeControlCommandReceivedCallback);
     network->setAuthCommandReceivedCallback(nukiInst->onAuthCommandReceivedCallback);
 
@@ -432,16 +435,37 @@ void NukiWrapper::checkQueries(const int64_t& ts, const uint8_t& queryCommands)
         Log->println("Updating Lock battery state based on timer or query");
         _nextBatteryReportTs = ts + _intervalBattery * 1000;
         updateBatteryState();
+        if(hasKeypad())
+        {
+            updateKeypadInfo();
+        }
     }
     if(_nextConfigUpdateTs == 0 || ts > _nextConfigUpdateTs || (queryCommands & QUERY_COMMAND_CONFIG) > 0)
     {
         Log->println("Updating Lock config based on timer or query");
         _nextConfigUpdateTs = ts + _intervalConfig * 1000;
         updateConfig();
+        if(hasKeypad())
+        {
+            updateKeypadConfig();
+        }
         if(_isDebugging)
         {
             //updateDebug();
         }
+    }
+    if(_hasPendingKeypadConfig)
+    {
+        applyKeypadConfig();
+    }
+    if(_hasPendingFingerprintAction)
+    {
+        applyFingerprintAction();
+    }
+    if(_waitFingerprintUpdateTs != 0 && ts > _waitFingerprintUpdateTs)
+    {
+        _waitFingerprintUpdateTs = 0;
+        updateFingerprints(true);
     }
     if(_waitAuthLogUpdateTs != 0 && ts > _waitAuthLogUpdateTs)
     {
@@ -490,6 +514,7 @@ void NukiWrapper::checkQueries(const int64_t& ts, const uint8_t& queryCommands)
         Log->println("Updating Lock keypad based on timer or query");
         _nextKeypadUpdateTs = ts + _intervalKeypad * 1000;
         updateKeypad(false);
+        updateFingerprints(false);
     }
     if(_preferences->getBool(preference_update_time, false) && ts > (120 * 1000) && ts > _nextTimeUpdateTs)
     {
@@ -763,6 +788,185 @@ void NukiWrapper::updateBatteryState()
     }
     postponeBleWatchdog();
     Log->println("Done querying lock battery state");
+}
+
+void NukiWrapper::updateKeypadInfo()
+{
+    // One attempt, no retries: a device without a Keypad 2 refuses this every time.
+    Nuki::AccessoryInfo info;
+    Nuki::CmdResult result = _nukiLock.requestAccessoryInfo((uint8_t)Nuki::AccessoryType::Keypad2, &info);
+    Log->print("Querying lock keypad info: ");
+    NukiHelper::printCommandResult(result);
+
+    if(result == Nuki::CmdResult::Success)
+    {
+        _network->publishKeypadInfo(info);
+    }
+    postponeBleWatchdog();
+}
+
+void NukiWrapper::updateKeypadConfig()
+{
+    Nuki::Keypad2Config config;
+    Nuki::CmdResult result = _nukiLock.requestKeypad2Config(&config);
+    Log->print("Querying lock keypad settings: ");
+    NukiHelper::printCommandResult(result);
+
+    if(result == Nuki::CmdResult::Success)
+    {
+        _network->publishKeypadConfig(config);
+    }
+    postponeBleWatchdog();
+}
+
+void NukiWrapper::onKeypadConfigReceivedCallback(const char* value)
+{
+    nukiInst->_hasPendingKeypadConfig = false;
+    strlcpy(nukiInst->_pendingKeypadConfig, value, sizeof(nukiInst->_pendingKeypadConfig));
+    nukiInst->_hasPendingKeypadConfig = true;
+}
+
+void NukiWrapper::applyKeypadConfig()
+{
+    char value[sizeof(_pendingKeypadConfig)];
+    strlcpy(value, _pendingKeypadConfig, sizeof(value));
+    _hasPendingKeypadConfig = false;
+
+    if(!_preferences->getBool(preference_keypad_control_enabled, false))
+    {
+        _network->publishKeypadConfigCommandResult("accessDenied");
+        return;
+    }
+    JsonDocument json;
+    if(deserializeJson(json, value))
+    {
+        _network->publishKeypadConfigCommandResult("invalidJson");
+        return;
+    }
+
+    // The device takes all four settings at once: start from what it has now.
+    Nuki::Keypad2Config current;
+    if(_nukiLock.requestKeypad2Config(&current) != Nuki::CmdResult::Success)
+    {
+        _network->publishKeypadConfigCommandResult("noKeypadConfig");
+        return;
+    }
+    Nuki::NewKeypad2Config wanted;
+    wanted.ledBrightness = json["ledBrightness"] | current.ledBrightness;
+    wanted.batteryType = json["batteryType"] | current.batteryType;
+    wanted.buttonMode = json["buttonMode"] | current.buttonMode;
+    wanted.lockAction = json["lockAction"] | current.lockAction;
+    if(wanted.ledBrightness > 5 || wanted.buttonMode > 1 || wanted.lockAction > 4)
+    {
+        _network->publishKeypadConfigCommandResult("invalidValue");
+        return;
+    }
+
+    Nuki::CmdResult result = _nukiRetryHandler->retryComm([&]()
+    {
+        return _nukiLock.setKeypad2Config(wanted);
+    });
+    Log->print("Changing lock keypad settings: ");
+    NukiHelper::printCommandResult(result);
+    _network->publishKeypadConfigCommandResult(result == Nuki::CmdResult::Success ? "success" : "failed");
+    if(result == Nuki::CmdResult::Success)
+    {
+        updateKeypadConfig();
+    }
+    postponeBleWatchdog();
+}
+
+void NukiWrapper::updateFingerprints(bool retrieved)
+{
+    if(!retrieved)
+    {
+        // The entries arrive after the command; read the list a moment later.
+        Nuki::CmdResult result = _nukiLock.retrieveFingerprintEntries();
+        Log->print("Querying lock fingerprints: ");
+        NukiHelper::printCommandResult(result);
+        if(result == Nuki::CmdResult::Success)
+        {
+            _waitFingerprintUpdateTs = espMillis() + 5000;
+        }
+        postponeBleWatchdog();
+        return;
+    }
+
+    std::list<Nuki::FingerprintEntry> entries;
+    _nukiLock.getFingerprintEntries(&entries);
+    Log->print("Lock fingerprints: ");
+    Log->println(entries.size());
+    _network->publishFingerprints(entries);
+}
+
+void NukiWrapper::onFingerprintActionReceivedCallback(const char* value)
+{
+    nukiInst->_hasPendingFingerprintAction = false;
+    strlcpy(nukiInst->_pendingFingerprintAction, value, sizeof(nukiInst->_pendingFingerprintAction));
+    nukiInst->_hasPendingFingerprintAction = true;
+}
+
+void NukiWrapper::applyFingerprintAction()
+{
+    char value[sizeof(_pendingFingerprintAction)];
+    strlcpy(value, _pendingFingerprintAction, sizeof(value));
+    _hasPendingFingerprintAction = false;
+
+    if(!_preferences->getBool(preference_keypad_control_enabled, false))
+    {
+        _network->publishFingerprintCommandResult("accessDenied");
+        return;
+    }
+    JsonDocument json;
+    if(deserializeJson(json, value))
+    {
+        _network->publishFingerprintCommandResult("invalidJson");
+        return;
+    }
+    const char* action = json["action"] | "";
+    uint8_t id[32];
+    if(!NukiJson::fingerprintIdFromHex(json["fingerprintId"] | "", id))
+    {
+        _network->publishFingerprintCommandResult("noValidFingerprintIdSet");
+        return;
+    }
+
+    Nuki::CmdResult result = (Nuki::CmdResult)-1;
+    if(strcmp(action, "delete") == 0)
+    {
+        result = _nukiRetryHandler->retryComm([&]()
+        {
+            return _nukiLock.deleteFingerprintEntry(id);
+        });
+    }
+    else if(strcmp(action, "update") == 0)
+    {
+        const char* name = json["name"] | "";
+        if(name[0] == 0 || strlen(name) > 20)
+        {
+            _network->publishFingerprintCommandResult("noValidNameSet");
+            return;
+        }
+        uint8_t padded[20] = {0};
+        memcpy(padded, name, strlen(name));
+        result = _nukiRetryHandler->retryComm([&]()
+        {
+            return _nukiLock.updateFingerprintEntry(id, padded);
+        });
+    }
+    else
+    {
+        _network->publishFingerprintCommandResult("invalidAction");
+        return;
+    }
+    Log->printf("Fingerprint %s on lock: ", action);
+    NukiHelper::printCommandResult(result);
+    _network->publishFingerprintCommandResult(result == Nuki::CmdResult::Success ? "success" : "failed");
+    if(result == Nuki::CmdResult::Success)
+    {
+        updateFingerprints(false);
+    }
+    postponeBleWatchdog();
 }
 
 void NukiWrapper::updateConfig()
