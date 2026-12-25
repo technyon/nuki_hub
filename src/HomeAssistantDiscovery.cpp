@@ -745,6 +745,10 @@ static const HassEntity doorSensorEntity[] =
 static const HassEntity keypadEntities[] =
 {
     {"binary_sensor", "keypad_battery_low", "Keypad battery", mqtt_topic_battery_basic_json, "battery", "", "diagnostic", nullptr, HassAcl::None, 0, -1, 0, {{"pl_on", "1"}, {"pl_off", "0"}, {"val_tpl", "{{value_json.keypadCritical}}"}}},
+    {"sensor", "keypad_battery_voltage", "Keypad battery voltage", mqtt_topic_keypad_info_json, "voltage", "measurement", "diagnostic", nullptr, HassAcl::None, 0, -1, 0, {{"unit_of_meas", "V"}, {"val_tpl", "{{value_json.batteryVoltage}}"}}},
+    {"sensor", "keypad_temperature", "Keypad temperature", mqtt_topic_keypad_info_json, "temperature", "measurement", "diagnostic", nullptr, HassAcl::None, 0, -1, 0, {{"unit_of_meas", "°C"}, {"val_tpl", "{{value_json.temperature}}"}}},
+    {"sensor", "keypad_firmware_version", "Keypad firmware version", mqtt_topic_keypad_info_json, "", "", "diagnostic", nullptr, HassAcl::None, 0, -1, 0, {{"en", "true"}, {"ic", "mdi:counter"}, {"val_tpl", "{{value_json.firmwareVersion}}"}}},
+    {"sensor", "keypad_last_report", "Keypad last report", mqtt_topic_keypad_info_json, "", "", "diagnostic", nullptr, HassAcl::None, 0, -1, 0, {{"en", "true"}, {"ic", "mdi:clock-outline"}, {"val_tpl", "{{value_json.lastUpdate}}"}}},
     {"button", "query_keypad", "Query keypad", nullptr, "", "", "diagnostic", mqtt_topic_query_keypad, HassAcl::None, 0, -1, 0, {{"en", "false"}, {"pl_prs", "1"}}},
 };
 
@@ -952,6 +956,10 @@ void HomeAssistantDiscovery::publishHASSConfig(char *deviceType, const char *bas
     else
     {
         removeHASSConfigTopic((char*)"binary_sensor", (char*)"keypad_battery_low", uidString);
+        removeHASSConfigTopic((char*)"sensor", (char*)"keypad_battery_voltage", uidString);
+        removeHASSConfigTopic((char*)"sensor", (char*)"keypad_temperature", uidString);
+        removeHASSConfigTopic((char*)"sensor", (char*)"keypad_firmware_version", uidString);
+        removeHASSConfigTopic((char*)"sensor", (char*)"keypad_last_report", uidString);
     }
 }
 
