@@ -836,6 +836,24 @@ void NukiNetworkLock::publishAuthorizationInfo(const std::list<NukiLock::LogEntr
 
             entry["codeId"] = 256U*log.data[4]+log.data[3];
             break;
+        case NukiLock::LoggingType::KeypadError:
+            entry["errorSource"] = log.data[0];
+            entry["completionStatus"] = log.data[1];
+            break;
+        case NukiLock::LoggingType::KeypadTheftDetection:
+            entry["completionStatus"] = log.data[0];
+            break;
+        case NukiLock::LoggingType::FirmwareUpdate:
+            snprintf(str, sizeof(str), "%d.%d.%d", log.data[0], log.data[1], log.data[2]);
+            entry["firmwareVersion"] = str;
+            break;
+        case NukiLock::LoggingType::FirmwareUpdateError:
+            entry["error"] = log.data[0];
+            break;
+        case NukiLock::LoggingType::DoorSensorWarning:
+            entry["warningType"] = log.data[0];
+            entry["ajarTimeout"] = log.data[1];
+            break;
         case NukiLock::LoggingType::DoorSensor:
             switch(log.data[0])
             {
@@ -861,6 +879,7 @@ void NukiNetworkLock::publishAuthorizationInfo(const std::list<NukiLock::LogEntr
             if (_saveLogEnabled) {
                 _preferences->putInt(preference_lock_log_num, _lastRollingLog);
             }
+            publishLogEvent(log);
             serializeJson(entry, _buffer, _bufferSize);
             _nukiPublisher->publishString(mqtt_topic_lock_log_rolling, _buffer, false);
             _nukiPublisher->publishInt(mqtt_topic_lock_log_rolling_last, log.index, true);
@@ -944,6 +963,61 @@ void NukiNetworkLock::publishFingerprintCommandResult(const char* result)
 void NukiNetworkLock::setFingerprintActionReceivedCallback(void (*fingerprintActionReceivedCallback)(const char*))
 {
     _fingerprintActionReceivedCallback = fingerprintActionReceivedCallback;
+}
+
+void NukiNetworkLock::publishGeneralStatistics(const NukiLock::GeneralStatistics& stats)
+{
+    JsonDocument json;
+    NukiJson::generalStatistics(stats, json.to<JsonObject>());
+    serializeJson(json, _buffer, _bufferSize);
+    _nukiPublisher->publishString(mqtt_topic_statistics_general_json, _buffer, true);
+}
+
+void NukiNetworkLock::publishDailyStatistics(const std::list<NukiLock::DailyStatistics>& days)
+{
+    JsonDocument json;
+    JsonArray list = json.to<JsonArray>();
+    for(const auto& day : days)
+    {
+        NukiJson::dailyStatistics(day, list.add<JsonObject>());
+    }
+    serializeJson(json, _buffer, _bufferSize);
+    _nukiPublisher->publishString(mqtt_topic_statistics_daily_json, _buffer, true);
+}
+
+// The latest of the rare log entries worth their own topic: a keypad fault, a keypad that was
+// moved, a firmware update. Retained, so Home Assistant shows when each last happened.
+void NukiNetworkLock::publishLogEvent(const NukiLock::LogEntry& log)
+{
+    char time[20];
+    NukiJson::logTime(time, log);
+    JsonDocument json;
+
+    switch(log.loggingType)
+    {
+    case NukiLock::LoggingType::KeypadTheftDetection:
+        _nukiPublisher->publishString(mqtt_topic_keypad_last_theft_detection, time, true);
+        return;
+    case NukiLock::LoggingType::KeypadError:
+        json["time"] = time;
+        json["errorSource"] = log.data[0];
+        json["completionStatus"] = log.data[1];
+        serializeJson(json, _buffer, _bufferSize);
+        _nukiPublisher->publishString(mqtt_topic_keypad_last_error_json, _buffer, true);
+        return;
+    case NukiLock::LoggingType::FirmwareUpdate:
+    {
+        char version[16];
+        snprintf(version, sizeof(version), "%d.%d.%d", log.data[0], log.data[1], log.data[2]);
+        json["time"] = time;
+        json["firmwareVersion"] = version;
+        serializeJson(json, _buffer, _bufferSize);
+        _nukiPublisher->publishString(mqtt_topic_info_last_firmware_update_json, _buffer, true);
+        return;
+    }
+    default:
+        return;
+    }
 }
 
 void NukiNetworkLock::publishBatteryReport(const NukiLock::BatteryReport& batteryReport)

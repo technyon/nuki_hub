@@ -726,6 +726,7 @@ static const HassEntity hubIpEntity[] =
 static const HassEntity deviceEntities[] =
 {
     {"sensor", "firmware_version", "Firmware version", mqtt_topic_info_firmware_version, "", "", "diagnostic", nullptr, HassAcl::None, 0, -1, 0, {{"en", "true"}, {"ic", "mdi:counter"}}},
+    {"sensor", "last_firmware_update", "Last firmware update", mqtt_topic_info_last_firmware_update_json, "", "", "diagnostic", nullptr, HassAcl::None, 0, -1, 0, {{"en", "true"}, {"ic", "mdi:update"}, {"val_tpl", "{{value_json.firmwareVersion}} ({{value_json.time}})"}}},
     {"sensor", "hardware_version", "Hardware version", mqtt_topic_info_hardware_version, "", "", "diagnostic", nullptr, HassAcl::None, 0, -1, 0, {{"en", "true"}, {"ic", "mdi:counter"}}},
     {"binary_sensor", "battery_low", "Battery", mqtt_topic_battery_basic_json, "battery", "", "diagnostic", nullptr, HassAcl::None, 0, -1, 0, {{"pl_on", "1"}, {"pl_off", "0"}, {"val_tpl", "{{value_json.critical}}"}}},
     {"sensor", "battery_voltage", "Battery voltage", mqtt_topic_battery_advanced_json, "voltage", "measurement", "diagnostic", nullptr, HassAcl::None, 0, -1, 0, {{"unit_of_meas", "V"}, {"val_tpl", "{{value_json.batteryVoltage}}"}}},
@@ -749,6 +750,14 @@ static const HassEntity keypadEntities[] =
     {"sensor", "keypad_temperature", "Keypad temperature", mqtt_topic_keypad_info_json, "temperature", "measurement", "diagnostic", nullptr, HassAcl::None, 0, -1, 0, {{"unit_of_meas", "°C"}, {"val_tpl", "{{value_json.temperature}}"}}},
     {"sensor", "keypad_firmware_version", "Keypad firmware version", mqtt_topic_keypad_info_json, "", "", "diagnostic", nullptr, HassAcl::None, 0, -1, 0, {{"en", "true"}, {"ic", "mdi:counter"}, {"val_tpl", "{{value_json.firmwareVersion}}"}}},
     {"sensor", "keypad_last_report", "Keypad last report", mqtt_topic_keypad_info_json, "", "", "diagnostic", nullptr, HassAcl::None, 0, -1, 0, {{"en", "true"}, {"ic", "mdi:clock-outline"}, {"val_tpl", "{{value_json.lastUpdate}}"}}},
+    {"number", "keypad_led_brightness", "Keypad LED brightness", mqtt_topic_keypad_config_json, "", "", "config", mqtt_topic_keypad_config_action, HassAcl::None, 0, -1, 0, {{"en", "true"}, {"ic", "mdi:brightness-6"}, {"cmd_tpl", "{ \"ledBrightness\": {{ value }} }"}, {"val_tpl", "{{value_json.ledBrightness}}"}, {"min", "0"}, {"max", "5"}}},
+    {"number", "keypad_battery_type", "Keypad battery type", mqtt_topic_keypad_config_json, "", "", "config", mqtt_topic_keypad_config_action, HassAcl::None, 0, -1, 0, {{"en", "false"}, {"ic", "mdi:battery-sync"}, {"cmd_tpl", "{ \"batteryType\": {{ value }} }"}, {"val_tpl", "{{value_json.batteryType}}"}, {"min", "0"}, {"max", "2"}}},
+    {"number", "keypad_button_mode", "Keypad button mode", mqtt_topic_keypad_config_json, "", "", "config", mqtt_topic_keypad_config_action, HassAcl::None, 0, -1, 0, {{"en", "false"}, {"ic", "mdi:gesture-tap-button"}, {"cmd_tpl", "{ \"buttonMode\": {{ value }} }"}, {"val_tpl", "{{value_json.buttonMode}}"}, {"min", "0"}, {"max", "1"}}},
+    {"number", "keypad_lock_action", "Keypad lock action", mqtt_topic_keypad_config_json, "", "", "config", mqtt_topic_keypad_config_action, HassAcl::None, 0, -1, 0, {{"en", "false"}, {"ic", "mdi:lock-open-variant"}, {"cmd_tpl", "{ \"lockAction\": {{ value }} }"}, {"val_tpl", "{{value_json.lockAction}}"}, {"min", "0"}, {"max", "4"}}},
+    {"switch", "keypad_theft_detection", "Keypad theft detection", mqtt_topic_keypad_config_json, "", "", "config", mqtt_topic_keypad_config_action, HassAcl::None, 0, -1, 0, {{"en", "true"}, {"ic", "mdi:shield-lock"}, {"pl_on", "{ \"theftDetection\": 1 }"}, {"pl_off", "{ \"theftDetection\": 0 }"}, {"val_tpl", "{{value_json.theftDetection | default('')}}"}, {"stat_on", "1"}, {"stat_off", "0"}}},
+    {"binary_sensor", "keypad_update_pending", "Keypad settings update pending", mqtt_topic_keypad_config_json, "", "", "diagnostic", nullptr, HassAcl::None, 0, -1, 0, {{"en", "false"}, {"pl_on", "1"}, {"pl_off", "0"}, {"val_tpl", "{{value_json.updatePending}}"}}},
+    {"sensor", "keypad_last_theft_detection", "Keypad last theft detection", mqtt_topic_keypad_last_theft_detection, "", "", "diagnostic", nullptr, HassAcl::None, 0, -1, 0, {{"en", "true"}, {"ic", "mdi:shield-alert"}}},
+    {"sensor", "keypad_last_error", "Keypad last error", mqtt_topic_keypad_last_error_json, "", "", "diagnostic", nullptr, HassAcl::None, 0, -1, 0, {{"en", "true"}, {"ic", "mdi:alert-circle"}, {"val_tpl", "{{value_json.time}} (source {{value_json.errorSource}})"}}},
     {"button", "query_keypad", "Query keypad", nullptr, "", "", "diagnostic", mqtt_topic_query_keypad, HassAcl::None, 0, -1, 0, {{"en", "false"}, {"pl_prs", "1"}}},
 };
 
@@ -960,6 +969,14 @@ void HomeAssistantDiscovery::publishHASSConfig(char *deviceType, const char *bas
         removeHASSConfigTopic((char*)"sensor", (char*)"keypad_temperature", uidString);
         removeHASSConfigTopic((char*)"sensor", (char*)"keypad_firmware_version", uidString);
         removeHASSConfigTopic((char*)"sensor", (char*)"keypad_last_report", uidString);
+        removeHASSConfigTopic((char*)"sensor", (char*)"keypad_last_theft_detection", uidString);
+        removeHASSConfigTopic((char*)"sensor", (char*)"keypad_last_error", uidString);
+        removeHASSConfigTopic((char*)"number", (char*)"keypad_led_brightness", uidString);
+        removeHASSConfigTopic((char*)"number", (char*)"keypad_battery_type", uidString);
+        removeHASSConfigTopic((char*)"number", (char*)"keypad_button_mode", uidString);
+        removeHASSConfigTopic((char*)"number", (char*)"keypad_lock_action", uidString);
+        removeHASSConfigTopic((char*)"switch", (char*)"keypad_theft_detection", uidString);
+        removeHASSConfigTopic((char*)"binary_sensor", (char*)"keypad_update_pending", uidString);
     }
 }
 

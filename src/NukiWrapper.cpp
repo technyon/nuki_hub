@@ -449,6 +449,14 @@ void NukiWrapper::checkQueries(const int64_t& ts, const uint8_t& queryCommands)
         {
             updateKeypadConfig();
         }
+        if(_generalStatisticsSupported)
+        {
+            updateGeneralStatistics();
+        }
+        if(_dailyStatisticsSupported)
+        {
+            updateDailyStatistics(false);
+        }
         if(_isDebugging)
         {
             //updateDebug();
@@ -461,6 +469,11 @@ void NukiWrapper::checkQueries(const int64_t& ts, const uint8_t& queryCommands)
     if(_hasPendingFingerprintAction)
     {
         applyFingerprintAction();
+    }
+    if(_waitDailyStatisticsTs != 0 && ts > _waitDailyStatisticsTs)
+    {
+        _waitDailyStatisticsTs = 0;
+        updateDailyStatistics(true);
     }
     if(_waitFingerprintUpdateTs != 0 && ts > _waitFingerprintUpdateTs)
     {
@@ -851,12 +864,39 @@ void NukiWrapper::applyKeypadConfig()
         _network->publishKeypadConfigCommandResult("noKeypadConfig");
         return;
     }
+    // A value may arrive as a number or as text (Home Assistant sends text); anything else is refused.
+    bool invalid = false;
+    auto setting = [&](const char* key, uint8_t now) -> uint8_t
+    {
+        JsonVariant v = json[key];
+        if(v.isNull())
+        {
+            return now;
+        }
+        int n = v.is<const char*>() ? atoi(v.as<const char*>()) : (v.is<int>() ? v.as<int>() : -1);
+        if(n < 0 || n > 254 || (v.is<const char*>() && !isdigit((unsigned char)v.as<const char*>()[0])))
+        {
+            invalid = true;
+            return now;
+        }
+        return (uint8_t)n;
+    };
     Nuki::NewKeypad2Config wanted;
-    wanted.ledBrightness = json["ledBrightness"] | current.ledBrightness;
-    wanted.batteryType = json["batteryType"] | current.batteryType;
-    wanted.buttonMode = json["buttonMode"] | current.buttonMode;
-    wanted.lockAction = json["lockAction"] | current.lockAction;
-    if(wanted.ledBrightness > 5 || wanted.buttonMode > 1 || wanted.lockAction > 4)
+    wanted.ledBrightness = setting("ledBrightness", current.ledBrightness);
+    wanted.batteryType = setting("batteryType", current.batteryType);
+    wanted.buttonMode = setting("buttonMode", current.buttonMode);
+    wanted.lockAction = setting("lockAction", current.lockAction);
+    // Theft detection and the two NFC settings exist only on devices that report them.
+    bool extended = !json["theftDetection"].isNull() || !json["nfcMode"].isNull() || !json["nfcPollingInterval"].isNull();
+    if(extended && current.theftDetection == 255)
+    {
+        _network->publishKeypadConfigCommandResult("notSupported");
+        return;
+    }
+    uint8_t nfcMode = setting("nfcMode", current.nfcMode);
+    uint8_t nfcPollingInterval = setting("nfcPollingInterval", current.nfcPollingInterval);
+    uint8_t theftDetection = setting("theftDetection", current.theftDetection);
+    if(invalid || wanted.ledBrightness > 5 || wanted.buttonMode > 1 || wanted.lockAction > 4 || (extended && theftDetection > 1))
     {
         _network->publishKeypadConfigCommandResult("invalidValue");
         return;
@@ -864,7 +904,10 @@ void NukiWrapper::applyKeypadConfig()
 
     Nuki::CmdResult result = _nukiRetryHandler->retryComm([&]()
     {
-        return _nukiLock.setKeypad2Config(wanted);
+        // A device that reports the newer settings gets them back with every change.
+        return current.theftDetection == 255
+               ? _nukiLock.setKeypad2Config(wanted)
+               : _nukiLock.setKeypad2Config(wanted, nfcMode, nfcPollingInterval, theftDetection);
     });
     Log->print("Changing lock keypad settings: ");
     NukiHelper::printCommandResult(result);
@@ -967,6 +1010,52 @@ void NukiWrapper::applyFingerprintAction()
         updateFingerprints(false);
     }
     postponeBleWatchdog();
+}
+
+void NukiWrapper::updateGeneralStatistics()
+{
+    NukiLock::GeneralStatistics stats;
+    Nuki::CmdResult result = _nukiLock.requestGeneralStatistics(&stats);
+    Log->print("Querying lock general statistics: ");
+    NukiHelper::printCommandResult(result);
+
+    if(result == Nuki::CmdResult::Success)
+    {
+        _network->publishGeneralStatistics(stats);
+    }
+    else if(result == Nuki::CmdResult::Failed || result == Nuki::CmdResult::Error)
+    {
+        _generalStatisticsSupported = false;
+    }
+    postponeBleWatchdog();
+}
+
+void NukiWrapper::updateDailyStatistics(bool retrieved)
+{
+    if(!retrieved)
+    {
+        // The records arrive after the command; read the list a moment later.
+        Nuki::CmdResult result = _nukiLock.retrieveDailyStatistics();
+        Log->print("Querying lock daily statistics: ");
+        NukiHelper::printCommandResult(result);
+        if(result == Nuki::CmdResult::Success)
+        {
+            _waitDailyStatisticsTs = espMillis() + 5000;
+        }
+        else if(result == Nuki::CmdResult::Failed || result == Nuki::CmdResult::Error)
+        {
+            _dailyStatisticsSupported = false;
+        }
+        postponeBleWatchdog();
+        return;
+    }
+
+    std::list<NukiLock::DailyStatistics> days;
+    _nukiLock.getDailyStatistics(&days);
+    if(!days.empty())
+    {
+        _network->publishDailyStatistics(days);
+    }
 }
 
 void NukiWrapper::updateConfig()

@@ -15,6 +15,13 @@ inline void timeOfDay(char* out, int hour, int minute)
     snprintf(out, 6, "%02d:%02d", hour, minute);
 }
 
+// "YYYY-MM-DD hh:mm:ss" of an activity log entry.
+template<typename TLog>
+void logTime(char* out, const TLog& log)
+{
+    dateTime(out, log.timeStampYear, log.timeStampMonth, log.timeStampDay, log.timeStampHour, log.timeStampMinute, log.timeStampSecond);
+}
+
 template<size_t N>
 void setName(JsonVariant json, const char* key, const unsigned char (&name)[N])
 {
@@ -72,6 +79,58 @@ void accessoryInfo(const TInfo& info, JsonVariant json)
     json["temperature"] = (int8_t)info.mostRecentTemperature;
     dateTime(dt, info.dateYear, info.dateMonth, info.dateDay, info.dateHour, info.dateMinute, info.dateSecond);
     json["lastUpdate"] = dt;
+}
+
+// The lock's lifetime counters. Voltages arrive in millivolts.
+template<typename TStats>
+void generalStatistics(const TStats& stats, JsonVariant json)
+{
+    char dt[20];
+
+    json["version"] = stats.version;
+    snprintf(dt, sizeof(dt), "%04d-%02d-%02d", stats.firstCalibrationYear, stats.firstCalibrationMonth, stats.firstCalibrationDay);
+    json["firstCalibration"] = dt;
+    json["calibrationCount"] = stats.calibrationCount;
+    json["lockActionCount"] = stats.lockActionCount;
+    json["unlatchCount"] = stats.unlatchCount;
+    dateTime(dt, stats.lastRebootDateYear, stats.lastRebootDateMonth, stats.lastRebootDateDay, stats.lastRebootDateHour, stats.lastRebootDateMinute, stats.lastRebootDateSecond);
+    json["lastReboot"] = dt;
+    dateTime(dt, stats.lastChargeDateYear, stats.lastChargeDateMonth, stats.lastChargeDateDay, stats.lastChargeDateHour, stats.lastChargeDateMinute, stats.lastChargeDateSecond);
+    json["lastCharge"] = dt;
+    json["initialBatteryVoltage"] = (float)stats.initialBatteryVoltage / 1000.0;
+    json["actionsDuringBatteryCycle"] = stats.numActionsDuringBatteryCycle;
+    json["unexpectedReboots"] = stats.numUnexpectedReboots;
+}
+
+// One day of the lock's statistics. Voltages arrive in millivolts, currents in milliamperes.
+template<typename TStats>
+void dailyStatistics(const TStats& stats, JsonVariant json)
+{
+    char date[11];
+
+    snprintf(date, sizeof(date), "%04d-%02d-%02d", stats.dateYear, stats.dateMonth, stats.dateDay);
+    json["date"] = date;
+    json["successfulLockActions"] = stats.countSuccessfulLockActions;
+    json["erroneousLockActions"] = stats.countErroneousLockActions;
+    json["avgCurrentLock"] = stats.avgCurrentConsumptionLock;
+    json["maxCurrentLock"] = stats.maxCurrentConsumptionLock;
+    json["batteryMinStartVoltageLock"] = (float)stats.batteryMinStartVoltageLock / 1000.0;
+    json["successfulUnlatchActions"] = stats.countSuccessfulUnlatchActions;
+    json["erroneousUnlatchActions"] = stats.countErroneousUnlatchActions;
+    json["avgCurrentUnlatch"] = stats.avgCurrentConsumptionUnlatch;
+    json["maxCurrentUnlatch"] = stats.maxCurrentConsumptionUnlatch;
+    json["batteryMinStartVoltageUnlatch"] = (float)stats.batteryMinStartVoltageUnlatch / 1000.0;
+    json["incomingCommands"] = stats.incomingCommands;
+    json["outgoingCommands"] = stats.outgoingCommands;
+    json["maxTemperature"] = (int8_t)stats.maxTemperature;
+    json["minTemperature"] = (int8_t)stats.minTemperature;
+    json["avgTemperature"] = (int8_t)stats.avgTemperature;
+    json["doorSensorStatusChanges"] = stats.numDoorSensorStatusChanges;
+    json["maxBatteryPercentage"] = stats.maxBatteryPercentage;
+    json["minBatteryPercentage"] = stats.minBatteryPercentage;
+    json["idleTime"] = stats.idleTime;
+    json["connectionTime"] = stats.connectionTime;
+    json["actionTime"] = stats.actionTime;
 }
 
 // A fingerprint stored on a Keypad 2. Its id is 32 bytes, written as 64 hex digits.

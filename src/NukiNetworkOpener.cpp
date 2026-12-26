@@ -711,6 +711,10 @@ void NukiNetworkOpener::publishAuthorizationInfo(const std::list<NukiOpener::Log
 
             entry["codeId"] = 256U*log.data[4]+log.data[3];
             break;
+        case NukiOpener::LoggingType::FirmwareUpdate:
+            snprintf(str, sizeof(str), "%d.%d.%d", log.data[0], log.data[1], log.data[2]);
+            entry["firmwareVersion"] = str;
+            break;
         case NukiOpener::LoggingType::DoorbellRecognition:
             switch(log.data[0] & 3)
             {
@@ -774,6 +778,20 @@ void NukiNetworkOpener::publishAuthorizationInfo(const std::list<NukiOpener::Log
                 _nukiPublisher->publishString(mqtt_topic_lock_log_rolling, _buffer, false);
             }
             _nukiPublisher->publishInt(mqtt_topic_lock_log_rolling_last, log.index, true);
+
+            if(log.loggingType == NukiOpener::LoggingType::FirmwareUpdate)
+            {
+                // Retained, so Home Assistant shows when the opener was last updated and to what.
+                char time[20];
+                char version[16];
+                NukiJson::logTime(time, log);
+                snprintf(version, sizeof(version), "%d.%d.%d", log.data[0], log.data[1], log.data[2]);
+                JsonDocument update;
+                update["time"] = time;
+                update["firmwareVersion"] = version;
+                serializeJson(update, _buffer, _bufferSize);
+                _nukiPublisher->publishString(mqtt_topic_info_last_firmware_update_json, _buffer, true);
+            }
 
             if(log.loggingType == NukiOpener::LoggingType::DoorbellRecognition && _lastRollingLog > 0)
             {

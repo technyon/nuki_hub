@@ -818,12 +818,39 @@ void NukiOpenerWrapper::applyKeypadConfig()
         _network->publishKeypadConfigCommandResult("noKeypadConfig");
         return;
     }
+    // A value may arrive as a number or as text (Home Assistant sends text); anything else is refused.
+    bool invalid = false;
+    auto setting = [&](const char* key, uint8_t now) -> uint8_t
+    {
+        JsonVariant v = json[key];
+        if(v.isNull())
+        {
+            return now;
+        }
+        int n = v.is<const char*>() ? atoi(v.as<const char*>()) : (v.is<int>() ? v.as<int>() : -1);
+        if(n < 0 || n > 254 || (v.is<const char*>() && !isdigit((unsigned char)v.as<const char*>()[0])))
+        {
+            invalid = true;
+            return now;
+        }
+        return (uint8_t)n;
+    };
     Nuki::NewKeypad2Config wanted;
-    wanted.ledBrightness = json["ledBrightness"] | current.ledBrightness;
-    wanted.batteryType = json["batteryType"] | current.batteryType;
-    wanted.buttonMode = json["buttonMode"] | current.buttonMode;
-    wanted.lockAction = json["lockAction"] | current.lockAction;
-    if(wanted.ledBrightness > 5 || wanted.buttonMode > 1 || wanted.lockAction > 4)
+    wanted.ledBrightness = setting("ledBrightness", current.ledBrightness);
+    wanted.batteryType = setting("batteryType", current.batteryType);
+    wanted.buttonMode = setting("buttonMode", current.buttonMode);
+    wanted.lockAction = setting("lockAction", current.lockAction);
+    // Theft detection and the two NFC settings exist only on devices that report them.
+    bool extended = !json["theftDetection"].isNull() || !json["nfcMode"].isNull() || !json["nfcPollingInterval"].isNull();
+    if(extended && current.theftDetection == 255)
+    {
+        _network->publishKeypadConfigCommandResult("notSupported");
+        return;
+    }
+    uint8_t nfcMode = setting("nfcMode", current.nfcMode);
+    uint8_t nfcPollingInterval = setting("nfcPollingInterval", current.nfcPollingInterval);
+    uint8_t theftDetection = setting("theftDetection", current.theftDetection);
+    if(invalid || wanted.ledBrightness > 5 || wanted.buttonMode > 1 || wanted.lockAction > 4 || (extended && theftDetection > 1))
     {
         _network->publishKeypadConfigCommandResult("invalidValue");
         return;
@@ -831,7 +858,10 @@ void NukiOpenerWrapper::applyKeypadConfig()
 
     Nuki::CmdResult result = _nukiRetryHandler->retryComm([&]()
     {
-        return _nukiOpener.setKeypad2Config(wanted);
+        // A device that reports the newer settings gets them back with every change.
+        return current.theftDetection == 255
+               ? _nukiOpener.setKeypad2Config(wanted)
+               : _nukiOpener.setKeypad2Config(wanted, nfcMode, nfcPollingInterval, theftDetection);
     });
     Log->print("Changing opener keypad settings: ");
     NukiOpenerHelper::printCommandResult(result);
