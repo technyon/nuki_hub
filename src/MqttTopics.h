@@ -14,6 +14,8 @@
 #define mqtt_topic_lock_last_lock_action (char*)"/lastLockAction"
 #define mqtt_topic_lock_lock_action_context (char*)"/lockActionContext"
 #define mqtt_topic_lock_log (char*)"/log"
+#define mqtt_topic_lock_log_enabled (char*)"/logEnabled"
+#define mqtt_topic_lock_log_enabled_action (char*)"/logEnabledAction"
 #define mqtt_topic_lock_log_latest (char*)"/shortLog"
 #define mqtt_topic_lock_log_rolling (char*)"/rollingLog"
 #define mqtt_topic_lock_log_rolling_last (char*)"/lastRollingLog"
@@ -72,6 +74,14 @@
 #define mqtt_topic_battery_basic_json (char*)"/battery/basicJson"
 #define mqtt_topic_battery_advanced_json (char*)"/battery/advancedJson"
 
+#define mqtt_topic_builtin_wifi_json (char*)"/builtin/wifiJson"
+#define mqtt_topic_builtin_wifi_scan_json (char*)"/builtin/wifiScanJson"
+#define mqtt_topic_builtin_mqtt_json (char*)"/builtin/mqttJson"
+#define mqtt_topic_builtin_action (char*)"/builtin/action"
+#define mqtt_topic_builtin_command_result (char*)"/builtin/commandResult"
+#define mqtt_topic_door_sensor_config_json (char*)"/doorSensor/configJson"
+#define mqtt_topic_door_sensor_config_action (char*)"/doorSensor/configAction"
+#define mqtt_topic_door_sensor_config_command_result (char*)"/doorSensor/configCommandResult"
 #define mqtt_topic_statistics_general_json (char*)"/statistics/generalJson"
 #define mqtt_topic_statistics_daily_json (char*)"/statistics/dailyJson"
 
@@ -148,14 +158,14 @@ private:
     {
         mqtt_topic_lock_action, mqtt_topic_lock_status_updated, mqtt_topic_lock_state, mqtt_topic_lock_ha_state, mqtt_topic_lock_json, mqtt_topic_lock_binary_state,
         mqtt_topic_lock_continuous_mode, mqtt_topic_lock_ring, mqtt_topic_lock_binary_ring, mqtt_topic_lock_trigger, mqtt_topic_lock_last_lock_action, mqtt_topic_lock_log,
-        mqtt_topic_lock_log_latest, mqtt_topic_lock_log_rolling, mqtt_topic_lock_log_rolling_last, mqtt_topic_lock_auth_id, mqtt_topic_lock_auth_name, mqtt_topic_lock_completionStatus,
+        mqtt_topic_lock_log_enabled, mqtt_topic_lock_log_enabled_action, mqtt_topic_lock_log_latest, mqtt_topic_lock_log_rolling, mqtt_topic_lock_log_rolling_last, mqtt_topic_lock_auth_id, mqtt_topic_lock_auth_name, mqtt_topic_lock_completionStatus,
         mqtt_topic_lock_action_command_result, mqtt_topic_lock_door_sensor_state, mqtt_topic_lock_rssi, mqtt_topic_lock_address, mqtt_topic_lock_retry, mqtt_topic_config_action,
         mqtt_topic_config_action_command_result, mqtt_topic_config_basic_json, mqtt_topic_config_advanced_json, mqtt_topic_config_button_enabled, mqtt_topic_config_led_enabled,
         mqtt_topic_config_led_brightness, mqtt_topic_config_auto_unlock, mqtt_topic_config_auto_lock, mqtt_topic_config_single_lock, mqtt_topic_config_sound_level,
         mqtt_topic_query_config, mqtt_topic_query_lockstate, mqtt_topic_connection_hold, mqtt_topic_query_keypad, mqtt_topic_query_battery, mqtt_topic_query_lockstate_command_result,
         mqtt_topic_battery_level, mqtt_topic_battery_critical, mqtt_topic_battery_charging, mqtt_topic_battery_voltage, mqtt_topic_battery_drain,
         mqtt_topic_battery_max_turn_current, mqtt_topic_battery_lock_distance, mqtt_topic_battery_keypad_critical, mqtt_topic_battery_doorsensor_critical,
-        mqtt_topic_battery_basic_json,mqtt_topic_battery_advanced_json, mqtt_topic_statistics_general_json, mqtt_topic_statistics_daily_json, mqtt_topic_keypad, mqtt_topic_keypad_codes, mqtt_topic_keypad_command_action,
+        mqtt_topic_battery_basic_json,mqtt_topic_battery_advanced_json, mqtt_topic_builtin_wifi_json, mqtt_topic_builtin_wifi_scan_json, mqtt_topic_builtin_mqtt_json, mqtt_topic_builtin_action, mqtt_topic_builtin_command_result, mqtt_topic_door_sensor_config_json, mqtt_topic_door_sensor_config_action, mqtt_topic_door_sensor_config_command_result, mqtt_topic_statistics_general_json, mqtt_topic_statistics_daily_json, mqtt_topic_keypad, mqtt_topic_keypad_codes, mqtt_topic_keypad_command_action,
         mqtt_topic_keypad_command_id, mqtt_topic_keypad_command_name, mqtt_topic_keypad_command_code, mqtt_topic_keypad_command_enabled, mqtt_topic_keypad_command_result,
         mqtt_topic_keypad_json, mqtt_topic_keypad_json_action, mqtt_topic_keypad_json_command_result, mqtt_topic_keypad_info_json, mqtt_topic_keypad_last_error_json, mqtt_topic_keypad_last_theft_detection, mqtt_topic_info_last_firmware_update_json, mqtt_topic_keypad_config_json, mqtt_topic_keypad_config_action, mqtt_topic_keypad_config_command_result, mqtt_topic_keypad_fingerprints_json, mqtt_topic_keypad_fingerprint_action, mqtt_topic_keypad_fingerprint_command_result, mqtt_topic_timecontrol, mqtt_topic_timecontrol_entries,
         mqtt_topic_timecontrol_json, mqtt_topic_timecontrol_action, mqtt_topic_timecontrol_command_result, mqtt_topic_auth, mqtt_topic_auth_entries,

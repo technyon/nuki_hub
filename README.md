@@ -518,7 +518,7 @@ The maximum entry counts for keypad codes, time control, authorizations and the 
 - lock/lastLockAction: Reports the last lock action as a string. Possible values are: Unlock, Lock, Unlatch, LockNgo, LockNgoUnlatch, FullLock, FobAction1, FobAction2, FobAction3, Unknown.
 - lock/log: If "Publish auth data" is enabled in the web interface, this topic will be filled with the log of authorization data. By default a maximum of 5 logs are published at a time.
 - lock/shortLog: If "Publish auth data" is enabled in the web interface, this topic will be filled with the 3 most recent entries in the log of authorization data, updates faster than lock/log.
-- lock/rollingLog: If "Publish auth data" is enabled in the web interface, this topic will be filled with the last log entry from the authorization data. Logs are published in order.
+- lock/rollingLog: If "Publish auth data" is enabled in the web interface, this topic will be filled with the last log entry from the authorization data. Logs are published in order. A lock action done by tapping a phone on a Keypad 2 NFC carries "nfc": true.
 - lock/completionStatus: Status of the last action as reported by Nuki Lock: success, motorBlocked, canceled, tooRecent, busy, lowMotorVoltage, clutchFailure, motorPowerFailure, incompleteFailure, invalidCode, otherError, unknown.
 - lock/authorizationId: If enabled in the web interface, this node returns the authorization id of the last lock action.
 - lock/authorizationName: If enabled in the web interface, this node returns the authorization name of the last lock action.
@@ -590,6 +590,18 @@ The maximum entry counts for keypad codes, time control, authorizations and the 
 - [lock/opener/]battery/basicJson: The current battery state (critical, charging, level and keypad critical) of the Nuki Lock/Opener as JSON data.
 - [lock/opener/]battery/advancedJson: : The current battery state (critical, batteryDrain, batteryVoltage, lockAction, startVoltage, lowestVoltage, lockDistance, startTemperature, maxTurnCurrent and batteryResistance) of the Nuki Lock/Opener as JSON data.
 
+### Built-in Wi-Fi and MQTT (locks with Wi-Fi)
+
+- lock/builtin/wifiJson: Whether the lock's own Wi-Fi is on, as JSON: enabled, serverBridgeId and expertSettings. Refreshed together with the device configuration. A lock that refuses the request is not asked again until Nuki Hub restarts.
+- lock/builtin/mqttJson: The settings of the lock's own MQTT client as JSON: enabled, hostName, userName, secureConnection, autoDiscovery and lockingEnabled. The broker password is never published.
+- lock/builtin/wifiScanJson: The networks the lock found in its last scan, as a JSON list: ssid, type and signal.
+- lock/builtin/action: Set to a JSON object with an action. `{ "action": "scanWifi" }` starts a scan. `{ "action": "setWifi", "enabled": 1 }` switches the lock's Wi-Fi. `{ "action": "connectWifi", "ssid": "...", "type": 3, "passphrase": "..." }` joins a network (type as reported by the scan). `{ "action": "setMqtt", ... }` takes any of enabled, hostName, userName, passphrase, secureConnection, autoDiscovery and lockingEnabled; what is left out keeps its value. Allowed once at least one basic lock setting is enabled under "Nuki Lock Config Control". The result is published to builtin/commandResult. Note that a passphrase sent this way passes through the MQTT broker in clear text; the topic is overwritten right after it is read.
+
+### Door sensor
+
+- lock/doorSensor/configJson: The settings of the door sensor paired to the lock as JSON: enabled, doorAjarTimeout, doorAjarLoggingEnabled and doorStatusMismatchLoggingEnabled. Refreshed together with the device configuration.
+- lock/doorSensor/configAction: Set to a JSON object with any of those four to change them, e.g. `{ "doorAjarTimeout": 30 }`. Allowed once at least one basic lock setting is enabled under "Nuki Lock Config Control". The result (success, failed, invalidJson, invalidValue, noDoorSensorConfig or accessDenied) is published to doorSensor/configCommandResult.
+
 ### Statistics
 
 - lock/statistics/generalJson: The lock's lifetime counters as JSON: firstCalibration, calibrationCount, lockActionCount, unlatchCount, lastReboot, lastCharge, initialBatteryVoltage (V), actionsDuringBatteryCycle and unexpectedReboots. Refreshed together with the device configuration. Locks that refuse the request are not asked again until Nuki Hub restarts.
@@ -597,11 +609,13 @@ The maximum entry counts for keypad codes, time control, authorizations and the 
 
 ### Keypad
 
+- [lock/opener/]logEnabled: 1 when the device records its activity log, otherwise 0. Refreshed together with the device configuration.
+- [lock/opener/]logEnabledAction: Set to 1 or 0 to switch the device's activity log on or off. Allowed once at least one basic setting is enabled under "Nuki Lock/Opener Config Control".
 - [lock/opener/]info/lastFirmwareUpdateJson: The latest firmware update found in the activity log, as JSON: time and firmwareVersion. Retained.
 - lock/keypad/lastErrorJson: The latest keypad error found in the lock's activity log, as JSON: time, errorSource and completionStatus. Retained.
 - lock/keypad/lastTheftDetection: When the lock's activity log last recorded that the keypad was moved (keypad theft detection). Retained.
 - [lock/opener/]keypad/infoJson: What the lock or opener last heard from a Keypad 2, as JSON: nukiId, type, firmwareVersion, hardwareRevision, batteryVoltage (V), temperature and lastUpdate. Refreshed together with the battery report. Not published for a Keypad 1 (the device refuses the request).
-- [lock/opener/]keypad/configJson: The settings of a Keypad 2 as JSON: updatePending, ledBrightness (0-5), batteryType, buttonMode (0-1), lockAction (0-4), and on newer firmware nfcMode, nfcPollingInterval and theftDetection. Refreshed together with the device configuration.
+- [lock/opener/]keypad/configJson: The settings of a Keypad 2 as JSON: updatePending, ledBrightness (0-5), batteryType, buttonMode (0-1), lockAction (0-4), and on newer firmware nfcMode (0 = off, 1 = Aliro, 2 = Nuki app), nfcPollingInterval and theftDetection. Refreshed together with the device configuration.
 - [lock/opener/]keypad/configAction: Set to a JSON object with any of ledBrightness, batteryType, buttonMode and lockAction to change those settings (and theftDetection, nfcMode and nfcPollingInterval on a device whose configJson carries them; others answer notSupported), e.g. `{ "ledBrightness": 3 }`. Needs "Keypad control" enabled. The result (success, failed, invalidJson, invalidValue, noKeypadConfig or accessDenied) is published to keypad/configCommandResult.
 - [lock/opener/]keypad/fingerprintsJson: The fingerprints stored on a Keypad 2 as a JSON list: fingerprintId (64 hex digits), keypadCodeId and name. Refreshed together with the keypad codes.
 - [lock/opener/]keypad/fingerprintAction: Set to `{ "action": "update", "fingerprintId": "...", "name": "..." }` to rename a fingerprint or `{ "action": "delete", "fingerprintId": "..." }` to remove it. Needs "Keypad control" enabled. The result is published to keypad/fingerprintCommandResult. A new fingerprint can only be enrolled at the keypad with the Nuki app.

@@ -56,6 +56,8 @@ void NukiNetworkOpener::initialize()
     _network->subscribe(_mqttPath, mqtt_topic_query_lockstate);
     _network->subscribe(_mqttPath, mqtt_topic_connection_hold);
     _network->subscribe(_mqttPath, mqtt_topic_query_battery);
+    _network->initTopic(_mqttPath, mqtt_topic_lock_log_enabled_action, "--");
+    _network->subscribe(_mqttPath, mqtt_topic_lock_log_enabled_action);
 
     _network->initTopic(_mqttPath, mqtt_topic_keypad_json_action, "--");
     _network->initTopic(_mqttPath, mqtt_topic_keypad_config_action, "--");
@@ -340,6 +342,21 @@ void NukiNetworkOpener::onMqttDataReceived(const char* topic, byte* payload, con
         }
 
         _nukiPublisher->publishString(mqtt_topic_keypad_fingerprint_action, "--", true);
+    }
+
+    if(comparePrefixedPath(topic, mqtt_topic_lock_log_enabled_action))
+    {
+        if(strcmp(data, "") == 0 || strcmp(data, "--") == 0)
+        {
+            return;
+        }
+
+        if(_logEnabledReceivedCallback != NULL)
+        {
+            _logEnabledReceivedCallback(data);
+        }
+
+        _nukiPublisher->publishString(mqtt_topic_lock_log_enabled_action, "--", true);
     }
 
     if(comparePrefixedPath(topic, mqtt_topic_keypad_config_action))
@@ -658,6 +675,12 @@ void NukiNetworkOpener::publishAuthorizationInfo(const std::list<NukiOpener::Log
             NukiOpener::triggerToString((NukiOpener::Trigger)log.data[1], str);
             entry["trigger"] = str;
 
+            // Bit 2 of the entry's flags: done by tapping a phone on a Keypad 2 NFC.
+            if(log.data[2] & 0x04)
+            {
+                entry["nfc"] = true;
+            }
+
             memset(str, 0, sizeof(str));
             NukiOpener::completionStatusToString((NukiOpener::CompletionStatus)log.data[3], str);
 
@@ -897,6 +920,16 @@ void NukiNetworkOpener::publishFingerprintCommandResult(const char* result)
 void NukiNetworkOpener::setFingerprintActionReceivedCallback(void (*fingerprintActionReceivedCallback)(const char*))
 {
     _fingerprintActionReceivedCallback = fingerprintActionReceivedCallback;
+}
+
+void NukiNetworkOpener::publishLogEnabled(bool enabled)
+{
+    _nukiPublisher->publishInt(mqtt_topic_lock_log_enabled, enabled ? 1 : 0, true);
+}
+
+void NukiNetworkOpener::setLogEnabledReceivedCallback(void (*logEnabledReceivedCallback)(const char*))
+{
+    _logEnabledReceivedCallback = logEnabledReceivedCallback;
 }
 
 void NukiNetworkOpener::publishBatteryReport(const NukiOpener::BatteryReport& batteryReport)
