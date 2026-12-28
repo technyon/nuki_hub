@@ -1483,6 +1483,20 @@ void NukiWrapper::updateKeypad(bool retrieved)
     {
         std::list<NukiLock::KeypadEntry> entries;
         _nukiLock.getKeypadEntries(&entries);
+        size_t receivedCount = entries.size();
+        entries.remove_if([](const NukiLock::KeypadEntry& entry)
+        {
+            return entry.codeId == 0xFFFF;
+        });
+        if(entries.size() != receivedCount && _keypadBlankReads < 3)
+        {
+            _keypadBlankReads++;
+            _nextKeypadUpdateTs = espMillis() + 3000;
+            Log->println("Lock keypad list holds a blank record, reading it again");
+            postponeBleWatchdog();
+            return;
+        }
+        _keypadBlankReads = 0;
         {
             int64_t nowTs = espMillis();
             auto d = _keypadDeleted.begin();

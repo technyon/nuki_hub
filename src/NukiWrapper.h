@@ -237,6 +237,7 @@ private:
     int64_t _nextConfigUpdateTs = 0;
     int64_t _waitAuthLogUpdateTs = 0;
     int64_t _waitKeypadUpdateTs = 0;
+    uint8_t _keypadBlankReads = 0;
     int64_t _waitFingerprintUpdateTs = 0;
     // Older locks refuse the statistics requests: after one refusal they are not asked again.
     bool _generalStatisticsSupported = true;
