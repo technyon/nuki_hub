@@ -13,6 +13,7 @@
 #include "esp_sntp.h"
 #include "util/NukiHelper.h"
 #include "util/NukiRetryHandler.h"
+#include "util/StringUtil.h"
 
 NukiWrapper* nukiInst = nullptr;
 
@@ -2472,7 +2473,11 @@ NukiLock::NukiLock& NukiWrapper::nukiDevice()
 
 const std::string NukiWrapper::name() const
 {
-    return std::string((const char*)_nukiConfig.name, strnlen((const char*)_nukiConfig.name, sizeof(_nukiConfig.name)));
+    char text[sizeof(_nukiConfig.name) + 1];
+    memcpy(text, _nukiConfig.name, sizeof(_nukiConfig.name));
+    text[sizeof(_nukiConfig.name)] = '\0';
+    replaceInvalidUtf8(text);
+    return std::string(text);
 }
 
 const std::string NukiWrapper::hardwareVersion() const

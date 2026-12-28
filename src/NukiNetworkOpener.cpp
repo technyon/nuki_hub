@@ -626,6 +626,7 @@ void NukiNetworkOpener::publishAuthorizationInfo(const std::list<NukiOpener::Log
             {
                 authName[sizeName] = '\0';
             }
+            replaceInvalidUtf8(authName);
 
             if(log.index > authIndex)
             {
@@ -967,6 +968,7 @@ void NukiNetworkOpener::publishConfig(const NukiOpener::Config &config)
 
     memset(_nukiName, 0, sizeof(_nukiName));
     memcpy(_nukiName, config.name, sizeof(config.name));
+    replaceInvalidUtf8(_nukiName);
 
     json["nukiID"] = uidString;
     json["name"] = _nukiName;

@@ -14,6 +14,7 @@
 #include "esp_sntp.h"
 #include "util/NukiOpenerHelper.h"
 #include "util/NukiHelper.h"
+#include "util/StringUtil.h"
 
 NukiOpenerWrapper* nukiOpenerInst;
 
@@ -1824,7 +1825,11 @@ NukiOpener::NukiOpener& NukiOpenerWrapper::nukiDevice()
 
 const std::string NukiOpenerWrapper::name() const
 {
-    return std::string((const char*)_nukiConfig.name, strnlen((const char*)_nukiConfig.name, sizeof(_nukiConfig.name)));
+    char text[sizeof(_nukiConfig.name) + 1];
+    memcpy(text, _nukiConfig.name, sizeof(_nukiConfig.name));
+    text[sizeof(_nukiConfig.name)] = '\0';
+    replaceInvalidUtf8(text);
+    return std::string(text);
 }
 
 const std::string NukiOpenerWrapper::hardwareVersion() const
