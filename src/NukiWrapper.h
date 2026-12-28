@@ -18,6 +18,7 @@
 #include "util/NukiHelper.h"
 #include <NukiLockUtils.h>
 #include "NukiCommandHandler.h"
+#include "NukiEntryReader.h"
 
 struct NukiLockCommandTraits
 {
@@ -41,16 +42,44 @@ struct NukiLockCommandTraits
         NukiHelper::printCommandResult(result);
     }
 
+    using LogEntry = NukiLock::LogEntry;
+
+    static const char* deviceName()
+    {
+        return "Lock";
+    }
+
+    static const char* deviceNameLower()
+    {
+        return "lock";
+    }
+
+    static const char* maxKeypadCodeCountKey()
+    {
+        return preference_lock_max_keypad_code_count;
+    }
+
+    static const char* maxTimeControlEntryCountKey()
+    {
+        return preference_lock_max_timecontrol_entry_count;
+    }
+
+    static const char* maxAuthEntryCountKey()
+    {
+        return preference_lock_max_auth_entry_count;
+    }
+
     static LockAction lockActionToEnum(const char* str)
     {
         return NukiHelper::lockActionToEnum(str);
     }
 };
 
-class NukiWrapper : public Nuki::SmartlockEventHandler, public NukiCommandHandler<NukiWrapper, NukiLockCommandTraits>
+class NukiWrapper : public Nuki::SmartlockEventHandler, public NukiCommandHandler<NukiWrapper, NukiLockCommandTraits>, public NukiEntryReader<NukiWrapper, NukiLockCommandTraits>
 {
 public:
     friend class NukiCommandHandler<NukiWrapper, NukiLockCommandTraits>;
+    friend class NukiEntryReader<NukiWrapper, NukiLockCommandTraits>;
     NukiWrapper(const std::string& deviceName, NukiDeviceId* deviceId, BleScanner::Scanner* scanner, NukiNetworkLock* network, NukiOfficial* nukiOfficial, Gpio* gpio, Preferences* preferences, char* buffer, size_t bufferSize);
     virtual ~NukiWrapper();
 
@@ -138,8 +167,6 @@ private:
 
     bool updateKeyTurnerState();
     void updateBatteryState();
-    void updateKeypadInfo();
-    void updateLogEnabled();
     void applyLogEnabled();
     void updateGeneralStatistics();
     void updateBuiltinNetwork();
@@ -148,18 +175,12 @@ private:
     void updateDoorSensorConfig();
     void applyDoorSensorConfig();
     void updateDailyStatistics(bool retrieved);
-    void updateKeypadConfig();
     void applyKeypadConfig();
-    void updateFingerprints(bool retrieved);
     void applyFingerprintAction();
     void updateConfig();
     void updateDebug();
-    void updateAuthData(bool retrieved);
     bool retrieveMissingLogEntries(std::list<NukiLock::LogEntry>& log);
     void waitForLogEntries(uint32_t count);
-    void updateKeypad(bool retrieved);
-    void updateTimeControl(bool retrieved);
-    void updateAuth(bool retrieved);
     void postponeBleWatchdog();
     bool updateTime();
 
