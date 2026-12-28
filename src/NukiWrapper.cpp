@@ -47,6 +47,9 @@ NukiWrapper::NukiWrapper(const std::string& deviceName, NukiDeviceId* deviceId, 
     network->setKeypadCommandReceivedCallback(nukiInst->onKeypadCommandReceivedCallback);
     network->setKeypadJsonCommandReceivedCallback(nukiInst->onKeypadJsonCommandReceivedCallback);
     network->setKeypadConfigReceivedCallback(nukiInst->onKeypadConfigReceivedCallback);
+    network->setBuiltinActionReceivedCallback(nukiInst->onBuiltinActionReceivedCallback);
+    network->setLogEnabledReceivedCallback(nukiInst->onLogEnabledReceivedCallback);
+    network->setDoorSensorConfigReceivedCallback(nukiInst->onDoorSensorConfigReceivedCallback);
     network->setFingerprintActionReceivedCallback(nukiInst->onFingerprintActionReceivedCallback);
     network->setTimeControlCommandReceivedCallback(nukiInst->onTimeControlCommandReceivedCallback);
     network->setAuthCommandReceivedCallback(nukiInst->onAuthCommandReceivedCallback);
@@ -445,13 +448,22 @@ void NukiWrapper::checkQueries(const int64_t& ts, const uint8_t& queryCommands)
         Log->println("Updating Lock config based on timer or query");
         _nextConfigUpdateTs = ts + _intervalConfig * 1000;
         updateConfig();
+        updateLogEnabled();
         if(hasKeypad())
         {
             updateKeypadConfig();
         }
+        if(hasDoorSensor())
+        {
+            updateDoorSensorConfig();
+        }
         if(_generalStatisticsSupported)
         {
             updateGeneralStatistics();
+        }
+        if(_builtinNetworkSupported)
+        {
+            updateBuiltinNetwork();
         }
         if(_dailyStatisticsSupported)
         {
@@ -465,6 +477,23 @@ void NukiWrapper::checkQueries(const int64_t& ts, const uint8_t& queryCommands)
     if(_hasPendingKeypadConfig)
     {
         applyKeypadConfig();
+    }
+    if(_hasPendingBuiltinAction)
+    {
+        applyBuiltinAction();
+    }
+    if(_waitWifiScanTs != 0 && ts > _waitWifiScanTs)
+    {
+        _waitWifiScanTs = 0;
+        publishWifiScan();
+    }
+    if(_pendingLogEnabled >= 0)
+    {
+        applyLogEnabled();
+    }
+    if(_hasPendingDoorSensorConfig)
+    {
+        applyDoorSensorConfig();
     }
     if(_hasPendingFingerprintAction)
     {
@@ -896,7 +925,7 @@ void NukiWrapper::applyKeypadConfig()
     uint8_t nfcMode = setting("nfcMode", current.nfcMode);
     uint8_t nfcPollingInterval = setting("nfcPollingInterval", current.nfcPollingInterval);
     uint8_t theftDetection = setting("theftDetection", current.theftDetection);
-    if(invalid || wanted.ledBrightness > 5 || wanted.buttonMode > 1 || wanted.lockAction > 4 || (extended && theftDetection > 1))
+    if(invalid || wanted.ledBrightness > 5 || wanted.buttonMode > 1 || wanted.lockAction > 4 || (extended && (theftDetection > 1 || (nfcMode > 2 && nfcMode != 255))))
     {
         _network->publishKeypadConfigCommandResult("invalidValue");
         return;
@@ -1056,6 +1085,341 @@ void NukiWrapper::updateDailyStatistics(bool retrieved)
     {
         _network->publishDailyStatistics(days);
     }
+}
+
+void NukiWrapper::updateDoorSensorConfig()
+{
+    Nuki::DoorSensorConfig config;
+    Nuki::CmdResult result = _nukiLock.requestDoorSensorConfig(&config);
+    Log->print("Querying lock door sensor settings: ");
+    NukiHelper::printCommandResult(result);
+
+    if(result == Nuki::CmdResult::Success)
+    {
+        _network->publishDoorSensorConfig(config);
+    }
+    postponeBleWatchdog();
+}
+
+void NukiWrapper::onDoorSensorConfigReceivedCallback(const char* value)
+{
+    nukiInst->_hasPendingDoorSensorConfig = false;
+    strlcpy(nukiInst->_pendingDoorSensorConfig, value, sizeof(nukiInst->_pendingDoorSensorConfig));
+    nukiInst->_hasPendingDoorSensorConfig = true;
+}
+
+void NukiWrapper::applyDoorSensorConfig()
+{
+    char value[sizeof(_pendingDoorSensorConfig)];
+    strlcpy(value, _pendingDoorSensorConfig, sizeof(value));
+    _hasPendingDoorSensorConfig = false;
+
+    // Allowed once any of the lock's basic settings may be changed over MQTT.
+    bool allowed = false;
+    for(uint32_t acl : _basicLockConfigaclPrefs)
+    {
+        allowed = allowed || acl == 1;
+    }
+    if(!allowed)
+    {
+        _network->publishDoorSensorConfigCommandResult("accessDenied");
+        return;
+    }
+    JsonDocument json;
+    if(deserializeJson(json, value))
+    {
+        _network->publishDoorSensorConfigCommandResult("invalidJson");
+        return;
+    }
+
+    // The lock takes the settings together: start from what it has now.
+    Nuki::DoorSensorConfig config;
+    if(_nukiLock.requestDoorSensorConfig(&config) != Nuki::CmdResult::Success)
+    {
+        _network->publishDoorSensorConfigCommandResult("noDoorSensorConfig");
+        return;
+    }
+    bool invalid = false;
+    auto setting = [&](const char* key, uint8_t now, int max) -> uint8_t
+    {
+        JsonVariant v = json[key];
+        if(v.isNull())
+        {
+            return now;
+        }
+        int n = v.is<const char*>() ? atoi(v.as<const char*>()) : (v.is<int>() ? v.as<int>() : -1);
+        if(n < 0 || n > max || (v.is<const char*>() && !isdigit((unsigned char)v.as<const char*>()[0])))
+        {
+            invalid = true;
+            return now;
+        }
+        return (uint8_t)n;
+    };
+    config.enabled = setting("enabled", config.enabled, 1);
+    config.doorAjarTimeout = setting("doorAjarTimeout", config.doorAjarTimeout, 255);
+    config.doorAjarLoggingEnabled = setting("doorAjarLoggingEnabled", config.doorAjarLoggingEnabled, 1);
+    config.doorStatusMismatchLoggingEnabled = setting("doorStatusMismatchLoggingEnabled", config.doorStatusMismatchLoggingEnabled, 1);
+    if(invalid)
+    {
+        _network->publishDoorSensorConfigCommandResult("invalidValue");
+        return;
+    }
+
+    Nuki::CmdResult result = _nukiRetryHandler->retryComm([&]()
+    {
+        return _nukiLock.setDoorSensorConfig(config);
+    });
+    Log->print("Changing lock door sensor settings: ");
+    NukiHelper::printCommandResult(result);
+    _network->publishDoorSensorConfigCommandResult(result == Nuki::CmdResult::Success ? "success" : "failed");
+    if(result == Nuki::CmdResult::Success)
+    {
+        updateDoorSensorConfig();
+    }
+    postponeBleWatchdog();
+}
+
+void NukiWrapper::updateLogEnabled()
+{
+    if(!isPinValid())
+    {
+        return;
+    }
+    bool enabled = false;
+    Nuki::CmdResult result = _nukiLock.requestLoggingEnabled(&enabled);
+    Log->print("Querying lock activity log state: ");
+    NukiHelper::printCommandResult(result);
+
+    if(result == Nuki::CmdResult::Success)
+    {
+        _network->publishLogEnabled(enabled);
+    }
+    postponeBleWatchdog();
+}
+
+void NukiWrapper::onLogEnabledReceivedCallback(const char* value)
+{
+    if(strcmp(value, "1") == 0 || strcmp(value, "0") == 0)
+    {
+        nukiInst->_pendingLogEnabled = value[0] - '0';
+    }
+}
+
+void NukiWrapper::applyLogEnabled()
+{
+    bool enable = _pendingLogEnabled == 1;
+    _pendingLogEnabled = -1;
+
+    // Allowed once any of the device's basic settings may be changed over MQTT.
+    bool allowed = false;
+    for(uint32_t acl : _basicLockConfigaclPrefs)
+    {
+        allowed = allowed || acl == 1;
+    }
+    if(!allowed)
+    {
+        Log->println("Switching the activity log refused: config control is off");
+        return;
+    }
+
+    Nuki::CmdResult result = _nukiRetryHandler->retryComm([&]()
+    {
+        return _nukiLock.enableLogging(enable);
+    });
+    Log->print("Switching lock activity log: ");
+    NukiHelper::printCommandResult(result);
+    updateLogEnabled();
+}
+
+void NukiWrapper::updateBuiltinNetwork()
+{
+    Nuki::WifiConfig wifi;
+    Nuki::CmdResult result = _nukiLock.requestWifiConfig(&wifi);
+    Log->print("Querying lock built-in Wi-Fi settings: ");
+    NukiHelper::printCommandResult(result);
+    if(result != Nuki::CmdResult::Success)
+    {
+        if(result == Nuki::CmdResult::Failed || result == Nuki::CmdResult::Error)
+        {
+            _builtinNetworkSupported = false;
+        }
+        postponeBleWatchdog();
+        return;
+    }
+    _network->publishBuiltinWifi(wifi);
+
+    Nuki::MqttConfig mqtt;
+    result = _nukiLock.requestMqttConfig(&mqtt);
+    Log->print("Querying lock built-in MQTT settings: ");
+    NukiHelper::printCommandResult(result);
+    if(result == Nuki::CmdResult::Success)
+    {
+        _network->publishBuiltinMqtt(mqtt);
+    }
+    postponeBleWatchdog();
+}
+
+void NukiWrapper::publishWifiScan()
+{
+    std::list<Nuki::WifiScanEntry> entries;
+    _nukiLock.getWifiScanEntries(&entries);
+    _network->publishBuiltinWifiScan(entries);
+}
+
+void NukiWrapper::onBuiltinActionReceivedCallback(const char* value)
+{
+    nukiInst->_hasPendingBuiltinAction = false;
+    strlcpy(nukiInst->_pendingBuiltinAction, value, sizeof(nukiInst->_pendingBuiltinAction));
+    nukiInst->_hasPendingBuiltinAction = true;
+}
+
+void NukiWrapper::applyBuiltinAction()
+{
+    char value[sizeof(_pendingBuiltinAction)];
+    strlcpy(value, _pendingBuiltinAction, sizeof(value));
+    // The text may hold a password: do not leave it lying in the buffer.
+    memset(_pendingBuiltinAction, 0, sizeof(_pendingBuiltinAction));
+    _hasPendingBuiltinAction = false;
+
+    // Allowed once any of the lock's basic settings may be changed over MQTT.
+    bool allowed = false;
+    for(uint32_t acl : _basicLockConfigaclPrefs)
+    {
+        allowed = allowed || acl == 1;
+    }
+    if(!allowed)
+    {
+        _network->publishBuiltinCommandResult("accessDenied");
+        return;
+    }
+    JsonDocument json;
+    DeserializationError jsonError = deserializeJson(json, value);
+    memset(value, 0, sizeof(value));
+    if(jsonError)
+    {
+        _network->publishBuiltinCommandResult("invalidJson");
+        return;
+    }
+    const char* action = json["action"] | "";
+    bool invalid = false;
+    auto flag = [&](const char* key, uint8_t now) -> uint8_t
+    {
+        JsonVariant v = json[key];
+        if(v.isNull())
+        {
+            return now;
+        }
+        int n = v.is<const char*>() ? atoi(v.as<const char*>()) : (v.is<bool>() ? (v.as<bool>() ? 1 : 0) : (v.is<int>() ? v.as<int>() : -1));
+        if(n < 0 || n > 1)
+        {
+            invalid = true;
+            return now;
+        }
+        return (uint8_t)n;
+    };
+    auto text = [&](const char* key, uint8_t* out, size_t size) -> bool
+    {
+        const char* t = json[key] | "";
+        if(strlen(t) > size)
+        {
+            return false;
+        }
+        memset(out, 0, size);
+        memcpy(out, t, strlen(t));
+        return true;
+    };
+
+    Nuki::CmdResult result = (Nuki::CmdResult)-1;
+    if(strcmp(action, "scanWifi") == 0)
+    {
+        int duration = json["duration"] | 10;
+        result = _nukiLock.scanWifi(duration < 1 || duration > 30 ? 10 : duration);
+        if(result == Nuki::CmdResult::Success)
+        {
+            _waitWifiScanTs = espMillis() + 2000;
+        }
+    }
+    else if(strcmp(action, "setWifi") == 0)
+    {
+        Nuki::WifiConfig wifi;
+        if(json["enabled"].isNull() || _nukiLock.requestWifiConfig(&wifi) != Nuki::CmdResult::Success)
+        {
+            _network->publishBuiltinCommandResult(json["enabled"].isNull() ? "invalidValue" : "noWifiConfig");
+            return;
+        }
+        uint8_t enabled = flag("enabled", wifi.wifiEnabled);
+        if(invalid)
+        {
+            _network->publishBuiltinCommandResult("invalidValue");
+            return;
+        }
+        result = _nukiRetryHandler->retryComm([&]()
+        {
+            return _nukiLock.setWifiConfig(enabled == 1, wifi.wifiExpertSettings);
+        });
+    }
+    else if(strcmp(action, "connectWifi") == 0)
+    {
+        Nuki::NewWifiConnection wifi;
+        const char* ssid = json["ssid"] | "";
+        if(ssid[0] == 0 || !text("ssid", wifi.ssid, sizeof(wifi.ssid)) || !text("passphrase", wifi.passphrase, sizeof(wifi.passphrase)) || json["type"].isNull())
+        {
+            _network->publishBuiltinCommandResult("invalidValue");
+            return;
+        }
+        wifi.type = json["type"] | 0;
+        // One attempt: a retry would make the lock drop and rejoin the network again.
+        result = _nukiLock.connectWifi(wifi);
+        memset(&wifi, 0, sizeof(wifi));
+    }
+    else if(strcmp(action, "setMqtt") == 0)
+    {
+        // The lock takes the whole config at once and does not hand out the password with the
+        // normal read: the migration read carries it, so an unchanged password can be written back.
+        Nuki::MqttConfigForMigration now;
+        if(_nukiLock.requestMqttConfigForMigration(&now) != Nuki::CmdResult::Success)
+        {
+            _network->publishBuiltinCommandResult("noMqttConfig");
+            return;
+        }
+        Nuki::NewMqttConfig wanted;
+        wanted.enabled = flag("enabled", now.enabled);
+        wanted.secureConnection = flag("secureConnection", now.secureConnection);
+        wanted.autoDiscovery = flag("autoDiscovery", now.autoDiscovery);
+        wanted.lockingEnabled = flag("lockingEnabled", now.lockingEnabled);
+        memcpy(wanted.hostName, now.hostName, sizeof(wanted.hostName));
+        memcpy(wanted.userName, now.userName, sizeof(wanted.userName));
+        memcpy(wanted.passphrase, now.passphrase, sizeof(wanted.passphrase));
+        memset(&now, 0, sizeof(now));
+        if(invalid
+                || (!json["hostName"].isNull() && !text("hostName", wanted.hostName, sizeof(wanted.hostName)))
+                || (!json["userName"].isNull() && !text("userName", wanted.userName, sizeof(wanted.userName)))
+                || (!json["passphrase"].isNull() && !text("passphrase", wanted.passphrase, sizeof(wanted.passphrase))))
+        {
+            memset(&wanted, 0, sizeof(wanted));
+            _network->publishBuiltinCommandResult("invalidValue");
+            return;
+        }
+        result = _nukiRetryHandler->retryComm([&]()
+        {
+            return _nukiLock.setMqttConfig(wanted);
+        });
+        memset(&wanted, 0, sizeof(wanted));
+    }
+    else
+    {
+        _network->publishBuiltinCommandResult("invalidAction");
+        return;
+    }
+    Log->printf("Built-in network action %s on lock: ", action);
+    NukiHelper::printCommandResult(result);
+    _network->publishBuiltinCommandResult(result == Nuki::CmdResult::Success ? "success" : "failed");
+    if(result == Nuki::CmdResult::Success && strcmp(action, "scanWifi") != 0)
+    {
+        _builtinNetworkSupported = true;
+        updateBuiltinNetwork();
+    }
+    postponeBleWatchdog();
 }
 
 void NukiWrapper::updateConfig()

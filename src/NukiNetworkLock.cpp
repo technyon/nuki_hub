@@ -66,6 +66,8 @@ void NukiNetworkLock::initialize()
     _network->subscribe(_mqttPath, mqtt_topic_query_lockstate);
     _network->subscribe(_mqttPath, mqtt_topic_connection_hold);
     _network->subscribe(_mqttPath, mqtt_topic_query_battery);
+    _network->initTopic(_mqttPath, mqtt_topic_lock_log_enabled_action, "--");
+    _network->subscribe(_mqttPath, mqtt_topic_lock_log_enabled_action);
 
     _network->initTopic(_mqttPath, mqtt_topic_doorsensorOverride, "--");
     _network->subscribe(_mqttPath, mqtt_topic_doorsensorOverride);
@@ -73,6 +75,10 @@ void NukiNetworkLock::initialize()
     _network->initTopic(_mqttPath, mqtt_topic_auth_action, "--");
     _network->initTopic(_mqttPath, mqtt_topic_timecontrol_action, "--");
     _network->initTopic(_mqttPath, mqtt_topic_keypad_json_action, "--");
+    _network->initTopic(_mqttPath, mqtt_topic_door_sensor_config_action, "--");
+    _network->initTopic(_mqttPath, mqtt_topic_builtin_action, "--");
+    _network->subscribe(_mqttPath, mqtt_topic_builtin_action);
+    _network->subscribe(_mqttPath, mqtt_topic_door_sensor_config_action);
     _network->initTopic(_mqttPath, mqtt_topic_keypad_config_action, "--");
     _network->initTopic(_mqttPath, mqtt_topic_keypad_fingerprint_action, "--");
     _network->initTopic(_mqttPath, mqtt_topic_lock_log_rolling, "");
@@ -418,6 +424,52 @@ void NukiNetworkLock::onMqttDataReceived(const char* topic, byte* payload, const
         }
 
         _nukiPublisher->publishString(mqtt_topic_keypad_fingerprint_action, "--", true);
+    }
+
+    if(comparePrefixedPath(topic, mqtt_topic_door_sensor_config_action))
+    {
+        if(strcmp(data, "") == 0 || strcmp(data, "--") == 0)
+        {
+            return;
+        }
+
+        if(_doorSensorConfigReceivedCallback != NULL)
+        {
+            _doorSensorConfigReceivedCallback(data);
+        }
+
+        _nukiPublisher->publishString(mqtt_topic_door_sensor_config_action, "--", true);
+    }
+
+    if(comparePrefixedPath(topic, mqtt_topic_lock_log_enabled_action))
+    {
+        if(strcmp(data, "") == 0 || strcmp(data, "--") == 0)
+        {
+            return;
+        }
+
+        if(_logEnabledReceivedCallback != NULL)
+        {
+            _logEnabledReceivedCallback(data);
+        }
+
+        _nukiPublisher->publishString(mqtt_topic_lock_log_enabled_action, "--", true);
+    }
+
+    if(comparePrefixedPath(topic, mqtt_topic_builtin_action))
+    {
+        if(strcmp(data, "") == 0 || strcmp(data, "--") == 0)
+        {
+            return;
+        }
+
+        if(_builtinActionReceivedCallback != NULL)
+        {
+            _builtinActionReceivedCallback(data);
+        }
+
+        // Overwritten at once: the action may carry a password.
+        _nukiPublisher->publishString(mqtt_topic_builtin_action, "--", true);
     }
 
     if(comparePrefixedPath(topic, mqtt_topic_keypad_config_action))
@@ -783,6 +835,12 @@ void NukiNetworkLock::publishAuthorizationInfo(const std::list<NukiLock::LogEntr
             NukiLock::triggerToString((NukiLock::Trigger)log.data[1], str);
             entry["trigger"] = str;
 
+            // Bit 2 of the entry's flags: done by tapping a phone on a Keypad 2 NFC.
+            if(log.data[2] & 0x04)
+            {
+                entry["nfc"] = true;
+            }
+
             memset(str, 0, sizeof(str));
             NukiLock::completionStatusToString((NukiLock::CompletionStatus)log.data[3], str);
 
@@ -1018,6 +1076,86 @@ void NukiNetworkLock::publishLogEvent(const NukiLock::LogEntry& log)
     default:
         return;
     }
+}
+
+void NukiNetworkLock::publishDoorSensorConfig(const Nuki::DoorSensorConfig& config)
+{
+    JsonDocument json;
+    json["enabled"] = config.enabled;
+    json["doorAjarTimeout"] = config.doorAjarTimeout;
+    json["doorAjarLoggingEnabled"] = config.doorAjarLoggingEnabled;
+    json["doorStatusMismatchLoggingEnabled"] = config.doorStatusMismatchLoggingEnabled;
+    serializeJson(json, _buffer, _bufferSize);
+    _nukiPublisher->publishString(mqtt_topic_door_sensor_config_json, _buffer, true);
+}
+
+void NukiNetworkLock::publishDoorSensorConfigCommandResult(const char* result)
+{
+    _nukiPublisher->publishString(mqtt_topic_door_sensor_config_command_result, result, true);
+}
+
+void NukiNetworkLock::setDoorSensorConfigReceivedCallback(void (*doorSensorConfigReceivedCallback)(const char*))
+{
+    _doorSensorConfigReceivedCallback = doorSensorConfigReceivedCallback;
+}
+
+void NukiNetworkLock::publishLogEnabled(bool enabled)
+{
+    _nukiPublisher->publishInt(mqtt_topic_lock_log_enabled, enabled ? 1 : 0, true);
+}
+
+void NukiNetworkLock::setLogEnabledReceivedCallback(void (*logEnabledReceivedCallback)(const char*))
+{
+    _logEnabledReceivedCallback = logEnabledReceivedCallback;
+}
+
+void NukiNetworkLock::publishBuiltinWifi(const Nuki::WifiConfig& wifi)
+{
+    JsonDocument json;
+    json["enabled"] = wifi.wifiEnabled;
+    json["serverBridgeId"] = wifi.serverBridgeId;
+    json["expertSettings"] = wifi.wifiExpertSettings;
+    serializeJson(json, _buffer, _bufferSize);
+    _nukiPublisher->publishString(mqtt_topic_builtin_wifi_json, _buffer, true);
+}
+
+void NukiNetworkLock::publishBuiltinWifiScan(const std::list<Nuki::WifiScanEntry>& entries)
+{
+    JsonDocument json;
+    JsonArray list = json.to<JsonArray>();
+    for(const auto& entry : entries)
+    {
+        JsonObject network = list.add<JsonObject>();
+        NukiJson::setName(network, "ssid", entry.ssid);
+        network["type"] = entry.type;
+        network["signal"] = entry.signal;
+    }
+    serializeJson(json, _buffer, _bufferSize);
+    _nukiPublisher->publishString(mqtt_topic_builtin_wifi_scan_json, _buffer, true);
+}
+
+// Without the broker password: the lock does not send it with this read, and it is never published.
+void NukiNetworkLock::publishBuiltinMqtt(const Nuki::MqttConfig& mqtt)
+{
+    JsonDocument json;
+    json["enabled"] = mqtt.enabled;
+    NukiJson::setName(json, "hostName", mqtt.hostName);
+    NukiJson::setName(json, "userName", mqtt.userName);
+    json["secureConnection"] = mqtt.secureConnection;
+    json["autoDiscovery"] = mqtt.autoDiscovery;
+    json["lockingEnabled"] = mqtt.lockingEnabled;
+    serializeJson(json, _buffer, _bufferSize);
+    _nukiPublisher->publishString(mqtt_topic_builtin_mqtt_json, _buffer, true);
+}
+
+void NukiNetworkLock::publishBuiltinCommandResult(const char* result)
+{
+    _nukiPublisher->publishString(mqtt_topic_builtin_command_result, result, true);
+}
+
+void NukiNetworkLock::setBuiltinActionReceivedCallback(void (*builtinActionReceivedCallback)(const char*))
+{
+    _builtinActionReceivedCallback = builtinActionReceivedCallback;
 }
 
 void NukiNetworkLock::publishBatteryReport(const NukiLock::BatteryReport& batteryReport)

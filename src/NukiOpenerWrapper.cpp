@@ -40,6 +40,7 @@ NukiOpenerWrapper::NukiOpenerWrapper(const std::string& deviceName, NukiDeviceId
     network->setKeypadCommandReceivedCallback(nukiOpenerInst->onKeypadCommandReceivedCallback);
     network->setKeypadJsonCommandReceivedCallback(nukiOpenerInst->onKeypadJsonCommandReceivedCallback);
     network->setKeypadConfigReceivedCallback(nukiOpenerInst->onKeypadConfigReceivedCallback);
+    network->setLogEnabledReceivedCallback(nukiOpenerInst->onLogEnabledReceivedCallback);
     network->setFingerprintActionReceivedCallback(nukiOpenerInst->onFingerprintActionReceivedCallback);
     network->setTimeControlCommandReceivedCallback(nukiOpenerInst->onTimeControlCommandReceivedCallback);
     network->setAuthCommandReceivedCallback(nukiOpenerInst->onAuthCommandReceivedCallback);
@@ -346,6 +347,7 @@ void NukiOpenerWrapper::checkQueries(const int64_t& ts, const uint8_t& queryComm
     {
         _nextConfigUpdateTs = ts + _intervalConfig * 1000;
         updateConfig();
+        updateLogEnabled();
         if(hasKeypad())
         {
             updateKeypadConfig();
@@ -354,6 +356,10 @@ void NukiOpenerWrapper::checkQueries(const int64_t& ts, const uint8_t& queryComm
     if(_hasPendingKeypadConfig)
     {
         applyKeypadConfig();
+    }
+    if(_pendingLogEnabled >= 0)
+    {
+        applyLogEnabled();
     }
     if(_hasPendingFingerprintAction)
     {
@@ -850,7 +856,7 @@ void NukiOpenerWrapper::applyKeypadConfig()
     uint8_t nfcMode = setting("nfcMode", current.nfcMode);
     uint8_t nfcPollingInterval = setting("nfcPollingInterval", current.nfcPollingInterval);
     uint8_t theftDetection = setting("theftDetection", current.theftDetection);
-    if(invalid || wanted.ledBrightness > 5 || wanted.buttonMode > 1 || wanted.lockAction > 4 || (extended && theftDetection > 1))
+    if(invalid || wanted.ledBrightness > 5 || wanted.buttonMode > 1 || wanted.lockAction > 4 || (extended && (theftDetection > 1 || (nfcMode > 2 && nfcMode != 255))))
     {
         _network->publishKeypadConfigCommandResult("invalidValue");
         return;
@@ -964,6 +970,58 @@ void NukiOpenerWrapper::applyFingerprintAction()
         updateFingerprints(false);
     }
     postponeBleWatchdog();
+}
+
+void NukiOpenerWrapper::updateLogEnabled()
+{
+    if(!isPinValid())
+    {
+        return;
+    }
+    bool enabled = false;
+    Nuki::CmdResult result = _nukiOpener.requestLoggingEnabled(&enabled);
+    Log->print("Querying opener activity log state: ");
+    NukiOpenerHelper::printCommandResult(result);
+
+    if(result == Nuki::CmdResult::Success)
+    {
+        _network->publishLogEnabled(enabled);
+    }
+    postponeBleWatchdog();
+}
+
+void NukiOpenerWrapper::onLogEnabledReceivedCallback(const char* value)
+{
+    if(strcmp(value, "1") == 0 || strcmp(value, "0") == 0)
+    {
+        nukiOpenerInst->_pendingLogEnabled = value[0] - '0';
+    }
+}
+
+void NukiOpenerWrapper::applyLogEnabled()
+{
+    bool enable = _pendingLogEnabled == 1;
+    _pendingLogEnabled = -1;
+
+    // Allowed once any of the device's basic settings may be changed over MQTT.
+    bool allowed = false;
+    for(uint32_t acl : _basicOpenerConfigAclPrefs)
+    {
+        allowed = allowed || acl == 1;
+    }
+    if(!allowed)
+    {
+        Log->println("Switching the activity log refused: config control is off");
+        return;
+    }
+
+    Nuki::CmdResult result = _nukiRetryHandler->retryComm([&]()
+    {
+        return _nukiOpener.enableLogging(enable);
+    });
+    Log->print("Switching opener activity log: ");
+    NukiOpenerHelper::printCommandResult(result);
+    updateLogEnabled();
 }
 
 void NukiOpenerWrapper::updateConfig()
