@@ -46,7 +46,7 @@ set(SRCFILES
         ../lib/nuki_ble/src/NukiOpenerUtils.cpp
         ../lib/BleScanner/src/BleInterfaces.h
         ../lib/BleScanner/src/BleScanner.cpp
-        ../lib/MqttLogger/src/MqttLogger.cpp
+        ../src/MqttLogger.cpp
         ../src/util/NetworkUtil.cpp
         ../src/util/NukiRetryHandler.cpp
         ../src/enums/NetworkDeviceType.h
@@ -93,7 +93,6 @@ include_directories(
         ../lib/ArduinoJson/src
         ../lib/BleScanner/src
         ../lib/CRC16/src
-        ../lib/MqttLogger/src
         ../lib/nuki_ble/src
         ../lib/PsychicHttp/src
         ../lib/Arduino-TOTP-RFC6238-generator/src
