@@ -1,4 +1,10 @@
 #include "NetworkUtil.h"
+#include <atomic>
+#include <freertos/FreeRTOS.h>
+#include <freertos/semphr.h>
+#include <lwip/netdb.h>
+#include <lwip/sockets.h>
+#include <ping/ping_sock.h>
 #include "../Logger.h"
 #include "../networkDevices/LAN8720Definitions.h"
 
@@ -124,3 +130,80 @@ eth_clock_mode_t NetworkUtil::GetCustomClock(int custCLKpref)
     }
 }
 #endif
+namespace
+{
+SemaphoreHandle_t pingDone = nullptr;
+std::atomic<bool> pingReplied{false};
+std::atomic<uintptr_t> pingRun{0};
+
+void onPingSuccess(esp_ping_handle_t handle, void* args)
+{
+    esp_ping_stop(handle);
+    if((uintptr_t)args == pingRun)
+    {
+        pingReplied = true;
+    }
+}
+
+void onPingEnd(esp_ping_handle_t handle, void* args)
+{
+    if((uintptr_t)args == pingRun)
+    {
+        xSemaphoreGive(pingDone);
+    }
+}
+}
+
+bool NetworkUtil::Ping(const char* host, uint8_t count)
+{
+    static const uint32_t timeoutMs = 1000;
+    static const uint32_t intervalMs = 200;
+
+    struct addrinfo hint = {};
+    hint.ai_family = AF_INET;
+    struct addrinfo* resolved = nullptr;
+    if(getaddrinfo(host, nullptr, &hint, &resolved) != 0 || resolved == nullptr)
+    {
+        return false;
+    }
+    ip_addr_t target = {};
+    inet_addr_to_ip4addr(ip_2_ip4(&target), &((struct sockaddr_in*)resolved->ai_addr)->sin_addr);
+    IP_SET_TYPE(&target, IPADDR_TYPE_V4);
+    freeaddrinfo(resolved);
+
+    if(pingDone == nullptr)
+    {
+        pingDone = xSemaphoreCreateBinary();
+        if(pingDone == nullptr)
+        {
+            return false;
+        }
+    }
+    uintptr_t run = ++pingRun;
+    xSemaphoreTake(pingDone, 0);
+    pingReplied = false;
+
+    esp_ping_config_t config = ESP_PING_DEFAULT_CONFIG();
+    config.target_addr = target;
+    config.count = count;
+    config.timeout_ms = timeoutMs;
+    config.interval_ms = intervalMs;
+
+    esp_ping_callbacks_t callbacks = {};
+    callbacks.cb_args = (void*)run;
+    callbacks.on_ping_success = onPingSuccess;
+    callbacks.on_ping_end = onPingEnd;
+
+    esp_ping_handle_t handle = nullptr;
+    if(esp_ping_new_session(&config, &callbacks, &handle) != ESP_OK)
+    {
+        return false;
+    }
+    if(esp_ping_start(handle) == ESP_OK)
+    {
+        xSemaphoreTake(pingDone, pdMS_TO_TICKS(count * (timeoutMs + intervalMs) + 2000));
+    }
+    esp_ping_stop(handle);
+    esp_ping_delete_session(handle);
+    return pingReplied;
+}

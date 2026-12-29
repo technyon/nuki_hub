@@ -17,7 +17,6 @@
 #include "esp_mac.h"
 #include "esp_heap_caps.h"
 #include "util/LowMemory.h"
-#include <ESP32Ping.h>
 
 NukiNetwork* NukiNetwork::_inst = nullptr;
 
@@ -682,7 +681,7 @@ void NukiNetwork::updateNetworkStatusLeds()
 
 void NukiNetwork::checkInternetConnectivity()
 {
-    _hasInternet = Ping.ping("github.com", 3);
+    _hasInternet = NetworkUtil::Ping("github.com", 3);
 }
 
 void NukiNetwork::onMqttConnect(const bool &sessionPresent)
