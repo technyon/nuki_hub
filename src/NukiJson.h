@@ -2,6 +2,7 @@
 
 #include <ArduinoJson.h>
 #include "util/NukiHelper.h"
+#include "util/StringUtil.h"
 
 namespace NukiJson
 {
@@ -28,6 +29,7 @@ void setName(JsonVariant json, const char* key, const unsigned char (&name)[N])
     char text[N + 1];
     memcpy(text, name, N);
     text[N] = '\0';
+    replaceInvalidUtf8(text);
     json[key] = text;
 }
 

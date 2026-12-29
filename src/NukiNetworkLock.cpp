@@ -785,6 +785,7 @@ void NukiNetworkLock::publishAuthorizationInfo(const std::list<NukiLock::LogEntr
             {
                 authName[sizeName] = '\0';
             }
+            replaceInvalidUtf8(authName);
 
             if(log.index > authIndex)
             {
@@ -1201,6 +1202,7 @@ void NukiNetworkLock::publishConfig(const NukiLock::Config &config)
 
     memset(_nukiName, 0, sizeof(_nukiName));
     memcpy(_nukiName, config.name, sizeof(config.name));
+    replaceInvalidUtf8(_nukiName);
 
     json["nukiID"] = uidString;
     json["name"] = _nukiName;

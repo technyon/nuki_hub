@@ -77,6 +77,7 @@ void NukiNetworkEntries::publishKeypad(const std::list<Nuki::KeypadEntry>& entri
             char codeName[33];
             memcpy(codeName, entry.name, sizeof(entry.name));
             codeName[sizeof(entry.name)] = '\0';
+            replaceInvalidUtf8(codeName);
             std::string displayName = std::string("Keypad - ") + std::string((char*)codeName) + " - " + std::to_string(entry.codeId);
 
             _network->publishHassTopic("switch",
@@ -242,6 +243,7 @@ void NukiNetworkEntries::publishAuth(const std::list<Nuki::AuthorizationEntry>& 
             char authName[sizeof(entry.name) + 1];
             memset(authName, 0, sizeof(authName));
             memcpy(authName, entry.name, sizeof(entry.name));
+            replaceInvalidUtf8(authName);
             std::string displayName = std::string("Authorization - ") + std::string(authName) + " - " + std::to_string(entry.authId);
 
             _network->publishHassTopic("switch",
@@ -335,6 +337,7 @@ void NukiNetworkEntries::publishKeypadEntry(const String topic, Nuki::KeypadEntr
     char codeName[sizeof(entry.name) + 1];
     memset(codeName, 0, sizeof(codeName));
     memcpy(codeName, entry.name, sizeof(entry.name));
+    replaceInvalidUtf8(codeName);
 
     _nukiPublisher->publishInt(concat(topic, "/id").c_str(), entry.codeId, true);
     _nukiPublisher->publishBool(concat(topic, "/enabled").c_str(), entry.enabled, true);
