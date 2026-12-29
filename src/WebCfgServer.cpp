@@ -1297,10 +1297,6 @@ void WebCfgServer::printCheckBox(PsychicStreamResponse *response, const char *to
     response->print(description);
     response->print("</td><td>");
 
-    response->print("<input type=\"hidden\" name=\"");
-    response->print(token);
-    response->print("\" value=\"0\">");
-
     response->print("<input type=\"checkbox\" name=\"");
     response->print(token);
     response->print("\"");
@@ -1312,7 +1308,11 @@ void WebCfgServer::printCheckBox(PsychicStreamResponse *response, const char *to
     }
     response->print(" value=\"1\"");
     response->print(value ? " checked" : "");
-    response->print("></td></tr>");
+    response->print(">");
+
+    response->print("<input type=\"hidden\" name=\"");
+    response->print(token);
+    response->print("\" value=\"0\"></td></tr>");
 }
 
 void WebCfgServer::buildHtmlHeader(PsychicStreamResponse *response, const String& additionalHeader, const String& bodyAttributes)
@@ -2021,14 +2021,7 @@ bool WebCfgServer::isParameterTrue(PsychicRequest* request, const char* key)
 {
     if(request->hasParam(key))
     {
-        const std::vector<PsychicWebParameter*> parameters = request->getAllParam(key);
-        for (PsychicWebParameter* parameter : parameters)
-        {
-            if(parameter->value() == "1")
-            {
-                return true;
-            }
-        }
+        return request->getParam(key)->value() == "1";
     }
     return false;
 }

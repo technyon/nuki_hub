@@ -1,0 +1,122 @@
+diff --git a/src/MultipartProcessor.cpp b/src/MultipartProcessor.cpp
+index f280979..3127e31 100644
+--- a/src/MultipartProcessor.cpp
++++ b/src/MultipartProcessor.cpp
+@@ -69,14 +69,12 @@ esp_err_t MultipartProcessor::process()
+     /* Receive the file part by part into a buffer */
+     if ((received = httpd_req_recv(_request->request(), buf, std::min(remaining, (int)FILE_CHUNK_SIZE))) <= 0) {
+       /* Retry if timeout occurred */
+-      if (received == HTTPD_SOCK_ERR_TIMEOUT)
++      if (psychicRecvTimedOut(received))
+         continue;
+-      // bail if we got an error
+-      else if (received == HTTPD_SOCK_ERR_FAIL) {
+-        ESP_LOGE(PH_TAG, "Socket error");
+-        err = ESP_FAIL;
+-        break;
+-      }
++      // bail on anything else, retrying a closed connection would spin here forever
++      ESP_LOGE(PH_TAG, "Socket error %d", received);
++      err = ESP_FAIL;
++      break;
+     }
+ 
+     // parse it 1 byte at a time.
+diff --git a/src/PsychicCore.h b/src/PsychicCore.h
+index 855895f..ae2f3cc 100644
+--- a/src/PsychicCore.h
++++ b/src/PsychicCore.h
+@@ -67,6 +67,11 @@ std::string urlEncode(const char* str);
+ std::string urlDecode(const char* encoded);
+ #endif
+ 
++// Whether a result <= 0 of httpd_req_recv() is a receive timeout: the client has sent nothing for
++// recv_wait_timeout but may still send more. Anything else, 0 included, means the connection is closed
++// or broken, and every further call fails right away.
++bool psychicRecvTimedOut(int received);
++
+ // Bounds-safe substring: clamps pos to the string length so it never throws.
+ // Arduino String::substring() silently clamped out-of-range positions; std::string::substr()
+ // throws std::out_of_range instead, and C++ exceptions are disabled on ESP-IDF builds, so an
+diff --git a/src/PsychicHttpServer.cpp b/src/PsychicHttpServer.cpp
+index 52d5926..acc2788 100644
+--- a/src/PsychicHttpServer.cpp
++++ b/src/PsychicHttpServer.cpp
+@@ -7,6 +7,9 @@
+ #include "PsychicWebSocket.h"
+ #include "esp_idf_version.h"
+ #include "esp_netif.h"
++#ifdef CONFIG_ESP_HTTPS_SERVER_ENABLE
++  #include <esp_tls_errors.h>
++#endif
+ 
+ #if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 5, 0)
+   #define esp_netif_next_compat(n) esp_netif_next_unsafe(n)
+@@ -715,6 +718,16 @@ bool ON_AP_FILTER(PsychicRequest* request)
+   return (esp_netif_get_flags(netif) & ESP_NETIF_DHCP_SERVER) != 0;
+ }
+ 
++bool psychicRecvTimedOut(int received)
++{
++#ifdef CONFIG_ESP_HTTPS_SERVER_ENABLE
++  // The HTTPS server passes on the result of esp_tls_conn_read() instead of HTTPD_SOCK_ERR_TIMEOUT.
++  if (received == ESP_TLS_ERR_SSL_WANT_READ || received == ESP_TLS_ERR_SSL_WANT_WRITE || received == ESP_TLS_ERR_SSL_TIMEOUT)
++    return true;
++#endif
++  return received == HTTPD_SOCK_ERR_TIMEOUT;
++}
++
+ static std::string _urlEncode_impl(const char* str)
+ {
+   static const char hex[] = "0123456789ABCDEF";
+diff --git a/src/PsychicRequest.cpp b/src/PsychicRequest.cpp
+index 7c66332..89e230e 100644
+--- a/src/PsychicRequest.cpp
++++ b/src/PsychicRequest.cpp
+@@ -244,12 +244,15 @@ esp_err_t PsychicRequest::loadBody()
+   while (remaining > 0) {
+     int received = httpd_req_recv(this->_req, buf + actuallyReceived, remaining);
+ 
+-    if (received == HTTPD_SOCK_ERR_TIMEOUT) {
+-      continue;
+-    } else if (received == HTTPD_SOCK_ERR_FAIL) {
+-      ESP_LOGE(PH_TAG, "Failed to receive data.");
+-      _bodyParsed = ESP_FAIL;
+-      break;
++    if (received <= 0) {
++      /* Retry if timeout occurred */
++      if (psychicRecvTimedOut(received))
++        continue;
++      // bail on anything else: a negative result taken as a length would move the write position
++      // out of the buffer, and retrying a closed connection would spin here forever
++      ESP_LOGE(PH_TAG, "Failed to receive data: %d", received);
++      free(buf);
++      return _bodyParsed = ESP_FAIL;
+     }
+ 
+     remaining -= received;
+diff --git a/src/PsychicUploadHandler.cpp b/src/PsychicUploadHandler.cpp
+index 88a8ead..322c50f 100644
+--- a/src/PsychicUploadHandler.cpp
++++ b/src/PsychicUploadHandler.cpp
+@@ -75,14 +75,13 @@ esp_err_t PsychicUploadHandler::_basicUploadHandler(PsychicRequest* request)
+     /* Receive the file part by part into a buffer */
+     if ((received = httpd_req_recv(request->request(), buf, std::min(remaining, (int)FILE_CHUNK_SIZE))) <= 0) {
+       /* Retry if timeout occurred */
+-      if (received == HTTPD_SOCK_ERR_TIMEOUT)
++      if (psychicRecvTimedOut(received))
+         continue;
+-      // bail if we got an error
+-      else if (received == HTTPD_SOCK_ERR_FAIL) {
+-        ESP_LOGE(PH_TAG, "Socket error");
+-        err = ESP_FAIL;
+-        break;
+-      }
++      // bail on anything else, retrying a closed connection would spin here forever and a
++      // negative length must not reach the upload callback
++      ESP_LOGE(PH_TAG, "Socket error %d", received);
++      err = ESP_FAIL;
++      break;
+     }
+ 
+     // call our upload callback here.
