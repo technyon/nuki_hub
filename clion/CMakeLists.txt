@@ -48,6 +48,7 @@ set(SRCFILES
         ../lib/BleScanner/src/BleScanner.cpp
         ../lib/MqttLogger/src/MqttLogger.cpp
         ../src/util/NetworkUtil.cpp
+        ../src/util/DuoAuth.cpp
         ../src/util/NukiRetryHandler.cpp
         ../src/enums/NetworkDeviceType.h
         ../src/util/NetworkDeviceInstantiator.cpp
@@ -85,8 +86,6 @@ file(GLOB_RECURSE SRCFILESREC
         lib/Arduino-TOTP-RFC6238-generator/src/*.hpp
         lib/Arduino-Base32-Decode/src/*.cpp
         lib/Arduino-Base32-Decode/src/*.h
-        lib/DuoAuthLibrary/src/*.cpp
-        lib/DuoAuthLibrary/src/*.h
 )
 
 include_directories(
@@ -98,7 +97,6 @@ include_directories(
         ../lib/PsychicHttp/src
         ../lib/Arduino-TOTP-RFC6238-generator/src
         ../lib/Arduino-Base32-Decode/src
-        ../lib/DuoAuthLibrary/src
         ../src
 )
 

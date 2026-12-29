@@ -4,6 +4,7 @@
 #include "ArduinoJson.h"
 #include <PsychicHttp.h>
 #include <vector>
+#include "util/DuoAuth.h"
 
 class ImportExport
 {
@@ -40,7 +41,6 @@ private:
     void saveSessions();
     Preferences* _preferences;
     const std::vector<uint8_t>* _availablePins = nullptr;
-    struct tm timeinfo;
     bool _totpEnabled = false;
     bool _bypassEnabled = false;
     bool _duoActiveRequest;
@@ -50,6 +50,8 @@ private:
     int _bypassGPIOHigh = -1;
     int _bypassGPIOLow = -1;
     int64_t _duoRequestTS = 0;
+    uint8_t _duoStatusErrors = 0;
+    DuoAuth::Status duoPushStatus();
     String _duoTransactionId;
     String _duoHost;
     String _duoSkey;

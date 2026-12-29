@@ -5,7 +5,7 @@
 #include "Logger.h"
 #include "PreferencesKeys.h"
 #include "util/LowMemory.h"
-#include <DuoAuthLib.h>
+#include "util/DuoAuth.h"
 #include <TOTP-RC6236-generator.hpp>
 
 ImportExport::ImportExport(Preferences *preferences)
@@ -85,27 +85,49 @@ bool ImportExport::startDuoAuth(char* pushType)
     int64_t timeout = esp_timer_get_time() - (30 * 1000 * 1000L);
     if(!_duoActiveRequest || timeout > _duoRequestTS)
     {
-        DuoAuthLib duoAuth;
-        bool duoRequestResult;
-        duoAuth.begin(_duoHost.c_str(), _duoIkey.c_str(), _duoSkey.c_str(), &timeinfo);
-        duoAuth.setPushType(pushType);
-        duoRequestResult = duoAuth.pushAuth((char*)_duoUser.c_str(), true);
+        DuoAuth duoAuth(_duoHost.c_str(), _duoIkey.c_str(), _duoSkey.c_str());
+        std::string transactionId;
 
-        if(duoRequestResult == true)
+        if(duoAuth.startPush(_duoUser.c_str(), pushType, transactionId))
         {
-            _duoTransactionId = duoAuth.getAuthTxId();
+            _duoTransactionId = transactionId.c_str();
             _duoActiveRequest = true;
+            _duoStatusErrors = 0;
             _duoRequestTS = esp_timer_get_time();
             Log->println("Duo MFA Auth sent");
             return true;
         }
         else
         {
-            Log->println("Failed Duo MFA Auth");
+            Log->print("Failed Duo MFA Auth: ");
+            Log->println(duoAuth.lastError().c_str());
             return false;
         }
     }
     return true;
+}
+
+DuoAuth::Status ImportExport::duoPushStatus()
+{
+    DuoAuth duoAuth(_duoHost.c_str(), _duoIkey.c_str(), _duoSkey.c_str());
+
+    Log->println("Checking Duo Push Status...");
+    DuoAuth::Status status = duoAuth.pushStatus(_duoTransactionId.c_str());
+
+    if(status != DuoAuth::Status::Error)
+    {
+        _duoStatusErrors = 0;
+        if(!duoAuth.lastError().empty())
+        {
+            Log->println(duoAuth.lastError().c_str());
+        }
+        return status;
+    }
+
+    _duoStatusErrors++;
+    Log->print("Duo Push Status failed: ");
+    Log->println(duoAuth.lastError().c_str());
+    return _duoStatusErrors < 3 ? DuoAuth::Status::Waiting : DuoAuth::Status::Denied;
 }
 
 void ImportExport::setDuoCheckIP(String duoCheckIP)
@@ -138,11 +160,6 @@ void ImportExport::saveSessions()
 
 int ImportExport::checkDuoAuth(PsychicRequest *request)
 {
-    const char* duo_host = _duoHost.c_str();
-    const char* duo_ikey = _duoIkey.c_str();
-    const char* duo_skey = _duoSkey.c_str();
-    const char* duo_user = _duoUser.c_str();
-
     int type = 0;
     if(request->hasParam("type"))
     {
@@ -157,22 +174,18 @@ int ImportExport::checkDuoAuth(PsychicRequest *request)
     {
         const PsychicWebParameter* p = request->getParam("id");
         String id = p->value();
-        DuoAuthLib duoAuth;
         if(_duoActiveRequest && _duoCheckIP == request->client()->remoteIP().toString() && id == _duoCheckId)
         {
-            duoAuth.begin(duo_host, duo_ikey, duo_skey, &timeinfo);
+            DuoAuth::Status status = duoPushStatus();
 
-            Log->println("Checking Duo Push Status...");
-            duoAuth.authStatus(_duoTransactionId);
-
-            if(duoAuth.pushWaiting())
+            if(status == DuoAuth::Status::Waiting)
             {
                 Log->println("Duo Push Waiting...");
                 return 2;
             }
             else
             {
-                if (duoAuth.authSuccessful())
+                if (status == DuoAuth::Status::Allowed)
                 {
                     Log->println("Successful Duo MFA Auth");
                     _duoActiveRequest = false;
@@ -235,27 +248,18 @@ int ImportExport::checkDuoAuth(PsychicRequest *request)
 
 int ImportExport::checkDuoApprove()
 {
-    const char* duo_host = _duoHost.c_str();
-    const char* duo_ikey = _duoIkey.c_str();
-    const char* duo_skey = _duoSkey.c_str();
-    const char* duo_user = _duoUser.c_str();
-
-    DuoAuthLib duoAuth;
     if(_duoActiveRequest)
     {
-        duoAuth.begin(duo_host, duo_ikey, duo_skey, &timeinfo);
+        DuoAuth::Status status = duoPushStatus();
 
-        Log->println("Checking Duo Push Status...");
-        duoAuth.authStatus(_duoTransactionId);
-
-        if(duoAuth.pushWaiting())
+        if(status == DuoAuth::Status::Waiting)
         {
             Log->println("Duo Push Waiting...");
             return 2;
         }
         else
         {
-            if (duoAuth.authSuccessful())
+            if (status == DuoAuth::Status::Allowed)
             {
                 Log->println("Successful Duo MFA Auth");
                 _duoActiveRequest = false;
