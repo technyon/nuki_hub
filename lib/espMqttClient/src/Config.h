@@ -32,6 +32,20 @@ the LICENSE file.
 #define EMC_MIN_FREE_MEMORY 16384
 #endif
 
+// TCP_NODELAY on the sync (and secure sync) client's socket. 1 (default) disables Nagle, as before.
+// 0 keeps Nagle on: the stack then merges small writes into one segment instead of sending each one
+// at once, which costs at most one round trip of latency but needs far fewer TCP buffers.
+#ifndef EMC_TCP_NODELAY
+#define EMC_TCP_NODELAY 1
+#endif
+
+// TCP connect timeout of the sync transport (ESP32) in ms.
+// The default keeps the framework's NetworkClient default (3000 ms);
+// an application can set a shorter value with a build flag, so an unreachable broker cannot stall the loop.
+#ifndef EMC_CONNECT_TIMEOUT_MS
+#define EMC_CONNECT_TIMEOUT_MS 3000
+#endif
+
 #ifndef EMC_ESP8266_MULTITHREADING
 #define EMC_ESP8266_MULTITHREADING 0
 #endif
