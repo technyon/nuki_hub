@@ -89,7 +89,6 @@ file(GLOB_RECURSE SRCFILESREC
 include_directories(
         ../lib/ArduinoJson/src
         ../lib/BleScanner/src
-        ../lib/CRC16/src
         ../lib/nuki_ble/src
         ../lib/PsychicHttp/src
         ../src
