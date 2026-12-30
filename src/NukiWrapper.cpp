@@ -614,6 +614,14 @@ void NukiWrapper::update(bool reboot)
         _nextCachePublishTs = ts + 2000;
         publishKeypadCache();
     }
+    const bool mqttReady = _network->mqttConnectionState() == 2;
+    if(mqttReady && !_mqttWasReady && _hasConnected)
+    {
+        Log->println("MQTT connected, publishing the lock state again");
+        _network->republishState();
+        _nextLockStateUpdateTs = 0;
+    }
+    _mqttWasReady = mqttReady;
     checkDoorSensorOverride();
     checkLockStateUpdate(ts, queryCommands);
 

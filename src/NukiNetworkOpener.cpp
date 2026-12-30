@@ -584,6 +584,11 @@ void NukiNetworkOpener::publishState(NukiOpener::OpenerState lockState)
     }
 }
 
+void NukiNetworkOpener::republishState()
+{
+    _firstTunerStatePublish = true;
+}
+
 void NukiNetworkOpener::publishAvailability(const bool available)
 {
     _nukiPublisher->publishString(mqtt_topic_lock_availability, available ? "online" : "offline", true);
