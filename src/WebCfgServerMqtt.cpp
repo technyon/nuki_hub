@@ -18,6 +18,7 @@ static const Setting mqttSettings[] =
     {"MQTTKEEPAL", "MQTT keepalive in seconds (min 10, max 600)", preference_mqtt_keepalive, SettingType::Int, 60, 10, 600, 3, "", SettingEffect::RestartReconnect},
     {"MQTTLOG", "Enable MQTT logging", preference_mqtt_log_enabled, SettingType::Bool, 0, 0, 0, 0, "", SettingEffect::ConfigChanged},
     {"MQTTSENA", "Enable MQTT SSL", preference_mqtt_ssl_enabled, SettingType::Bool, 0, 0, 0, 0, "", SettingEffect::RestartReconnect},
+    {"MQTTSSN", "MQTT TLS server name (only if the certificate is issued for another name than the broker address)", preference_mqtt_ssl_server_name, SettingType::String, 0, 0, 0, 100, "", SettingEffect::RestartReconnect},
     {"UPDATEMQTT", "Allow updating using MQTT", preference_update_from_mqtt, SettingType::Bool, 0, 0, 0, 0, "", SettingEffect::RestartReconnect},
     {"HYBRIDTIMER", "Time between status updates when official MQTT is offline (seconds)", preference_query_interval_hybrid_lockstate, SettingType::Int, 600, 0, 0, 5, "", SettingEffect::None},
     {"DISNONJSON", "Disable some extraneous non-JSON topics", preference_disable_non_json, SettingType::Bool, 0, 0, 0, 0, "", SettingEffect::RestartReconnect},
@@ -84,6 +85,7 @@ esp_err_t WebCfgServer::buildMqttConfigHtml(PsychicRequest *request, PsychicResp
     {
         printSetting(&response, mqttSettings, mqttSettingsCount, "MQTTSENA");
     }
+    printSetting(&response, mqttSettings, mqttSettingsCount, "MQTTSSN");
     response.print("<tr><td>Set MQTT SSL CA Certificate</td><td><a class=\"btn\" href=\"/get?page=mqttcaconfig\">Change</a></td></tr>");
     response.print("<tr><td>Set MQTT SSL Client Certificate</td><td><a class=\"btn\" href=\"/get?page=mqttcrtconfig\">Change</a></td></tr>");
     response.print("<tr><td>Set MQTT SSL Client Key</td><td><a class=\"btn\" href=\"/get?page=mqttkeyconfig\">Change</a></td></tr>");

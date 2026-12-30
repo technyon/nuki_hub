@@ -124,12 +124,12 @@ private:
     bool _hasInternet = false;
 
 #ifndef NUKI_HUB_UPDATER
-    static void onMqttDataReceivedCallback(const espMqttClientTypes::MessageProperties& properties, const char* topic, const uint8_t* payload, size_t len, size_t index, size_t total);
-    void onMqttDataReceived(const espMqttClientTypes::MessageProperties& properties, const char* topic, const uint8_t* payload, size_t& len, size_t& index, size_t& total);
+    static void onMqttDataReceivedCallback(const MqttMessageProperties& properties, const char* topic, const uint8_t* payload, size_t len, size_t index, size_t total);
+    void onMqttDataReceived(const MqttMessageProperties& properties, const char* topic, const uint8_t* payload, size_t& len, size_t& index, size_t& total);
     void onMqttDataReceived(const char* topic, byte* payload, const unsigned int length);
     void onMqttConnect(const bool& sessionPresent);
-    void onMqttDisconnect(const espMqttClientTypes::DisconnectReason& reason);
-    void parseGpioTopics(const espMqttClientTypes::MessageProperties& properties, const char* topic, const uint8_t* payload, size_t& len, size_t& index, size_t& total);
+    void onMqttDisconnect(const MqttDisconnectReason& reason);
+    void parseGpioTopics(const MqttMessageProperties& properties, const char* topic, const uint8_t* payload, size_t& len, size_t& index, size_t& total);
     void gpioActionCallback(const GpioAction& action, const int& pin);
     const bool comparePrefixedPath(const char* fullPath, const char* subPath);
     void buildMqttPath(const char *path, char *outPath);

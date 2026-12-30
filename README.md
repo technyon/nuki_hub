@@ -324,6 +324,7 @@ The former options "Retry command sent using official MQTT over BLE if failed" (
 #### TLS
 
 - Enable MQTT SSL: Enable to connect to the MQTT broker over TLS.
+- MQTT TLS server name: Leave empty to check the broker's certificate against the broker address. Set it when the certificate is issued for another name than the address Nuki Hub connects to, for example when the broker is reached by its local IP address and the certificate is issued for a domain name. The name is used for the certificate check and sent to the broker as server name (SNI), it is not looked up in DNS.
 - MQTT SSL CA Certificate / Client Certificate / Client Key: Optionally set the CA certificate and the client certificate and key for the MQTT broker, see the "[MQTT Encryption](#mqtt-encryption-optional)" section of this README.
 
 ### Nuki Configuration

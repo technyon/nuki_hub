@@ -2,7 +2,6 @@
 
 #include <Arduino.h>
 #include <Print.h>
-#include <espMqttClient.h>
 #include "PsychicWebSocket.h"
 #include <freertos/FreeRTOS.h>
 #include <freertos/queue.h>
@@ -11,6 +10,8 @@
 
 #define MQTT_MAX_PACKET_SIZE 1024
 #define MQTT_LOGGER_BACKLOG_LINE_LEN 160
+
+class NetworkDevice;
 
 extern PsychicWebSocketHandler* websocketHandler;
 extern bool coredumpPrinted;
@@ -38,7 +39,7 @@ enum MqttLoggerMode
 class MqttLogger : public Print
 {
 public:
-    MqttLogger(MqttClient& client, const char* topic, MqttLoggerMode mode = MqttLoggerMode::MqttAndSerialFallback);
+    MqttLogger(NetworkDevice& device, const char* topic, MqttLoggerMode mode = MqttLoggerMode::MqttAndSerialFallback);
 
     size_t write(uint8_t character) override;
     size_t write(const uint8_t* data, size_t size) override;
@@ -61,7 +62,7 @@ private:
     void replayBacklog();
     void storeBacklog();
 
-    MqttClient* _client;
+    NetworkDevice* _device;
     const char* _topic;
     MqttLoggerMode _mode;
 
