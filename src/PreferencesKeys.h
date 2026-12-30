@@ -175,6 +175,7 @@
 #define preference_totp_enabled (char*)"totpena"
 #define preference_totp_secret (char*)"totpsecret"
 #define preference_mqtt_ssl_enabled (char*)"mqttSSLena"
+#define preference_mqtt_ssl_server_name (char*)"mqttSSLsn"
 #define preference_mqtt_ca (char*)"mqttca"
 #define preference_mqtt_crt (char*)"mqttcrt"
 #define preference_mqtt_key (char*)"mqttkey"
@@ -591,7 +592,7 @@ private:
         preference_query_interval_configuration, preference_query_interval_battery, preference_query_interval_keypad, preference_keypad_control_enabled,
         preference_keypad_info_enabled, preference_keypad_publish_code, preference_timecontrol_control_enabled, preference_timecontrol_info_enabled, preference_conf_info_enabled,
         preference_register_as_app, preference_register_opener_as_app, preference_command_nr_of_retries, preference_command_retry_delay, preference_ble_connection_linger, preference_ble_challenge_ahead, preference_cred_user,
-        preference_cred_password, preference_disable_non_json, preference_publish_authdata, preference_publish_debug_info, preference_mqtt_ssl_enabled, preference_enable_debug_mode,
+        preference_cred_password, preference_disable_non_json, preference_publish_authdata, preference_publish_debug_info, preference_mqtt_ssl_enabled, preference_mqtt_ssl_server_name, preference_enable_debug_mode,
         preference_official_hybrid_enabled, preference_query_interval_hybrid_lockstate, preference_official_hybrid_actions, preference_official_hybrid_retry,
         preference_task_size_network, preference_task_size_nuki, preference_authlog_max_entries, preference_keypad_max_entries, preference_timecontrol_max_entries,
         preference_update_from_mqtt, preference_show_secrets, preference_ble_tx_power, preference_webserial_enabled, preference_find_best_rssi, preference_wifi_power_save_disabled, preference_wifi_preferred_bssid, preference_bridge_api_enabled, preference_bridge_api_token, preference_bridge_api_callbacks, preference_lock_gemini_enabled,

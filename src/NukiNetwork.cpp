@@ -404,7 +404,7 @@ void NukiNetwork::setMQTTConnectionSettings()
     {
         onMqttConnect(sessionPresent);
     });
-    _device->mqttOnDisconnect([&](espMqttClientTypes::DisconnectReason reason)
+    _device->mqttOnDisconnect([&](MqttDisconnectReason reason)
     {
         onMqttDisconnect(reason);
     });
@@ -689,7 +689,7 @@ void NukiNetwork::onMqttConnect(const bool &sessionPresent)
     _connectReplyReceived = true;
 }
 
-void NukiNetwork::onMqttDisconnect(const espMqttClientTypes::DisconnectReason &reason)
+void NukiNetwork::onMqttDisconnect(const MqttDisconnectReason &reason)
 {
     _connectReplyReceived = false;
     if(mqttLogger != nullptr)
@@ -699,28 +699,28 @@ void NukiNetwork::onMqttDisconnect(const espMqttClientTypes::DisconnectReason &r
     Log->print("MQTT disconnected. Reason: ");
     switch(reason)
     {
-    case espMqttClientTypes::DisconnectReason::USER_OK:
+    case MqttDisconnectReason::USER_OK:
         Log->println("USER_OK");
         break;
-    case espMqttClientTypes::DisconnectReason::MQTT_UNACCEPTABLE_PROTOCOL_VERSION:
+    case MqttDisconnectReason::MQTT_UNACCEPTABLE_PROTOCOL_VERSION:
         Log->println("MQTT_UNACCEPTABLE_PROTOCOL_VERSION");
         break;
-    case espMqttClientTypes::DisconnectReason::MQTT_IDENTIFIER_REJECTED:
+    case MqttDisconnectReason::MQTT_IDENTIFIER_REJECTED:
         Log->println("MQTT_IDENTIFIER_REJECTED");
         break;
-    case espMqttClientTypes::DisconnectReason::MQTT_SERVER_UNAVAILABLE:
+    case MqttDisconnectReason::MQTT_SERVER_UNAVAILABLE:
         Log->println("MQTT_SERVER_UNAVAILABLE");
         break;
-    case espMqttClientTypes::DisconnectReason::MQTT_MALFORMED_CREDENTIALS:
+    case MqttDisconnectReason::MQTT_MALFORMED_CREDENTIALS:
         Log->println("MQTT_MALFORMED_CREDENTIALS");
         break;
-    case espMqttClientTypes::DisconnectReason::MQTT_NOT_AUTHORIZED:
+    case MqttDisconnectReason::MQTT_NOT_AUTHORIZED:
         Log->println("MQTT_NOT_AUTHORIZED");
         break;
-    case espMqttClientTypes::DisconnectReason::TLS_BAD_FINGERPRINT:
+    case MqttDisconnectReason::TLS_BAD_FINGERPRINT:
         Log->println("TLS_BAD_FINGERPRINT");
         break;
-    case espMqttClientTypes::DisconnectReason::TCP_DISCONNECTED:
+    case MqttDisconnectReason::TCP_DISCONNECTED:
         Log->println("TCP_DISCONNECTED");
         break;
     default:
@@ -996,7 +996,7 @@ void NukiNetwork::registerMqttReceiver(MqttReceiver* receiver)
     _mqttReceivers.push_back(receiver);
 }
 
-void NukiNetwork::onMqttDataReceivedCallback(const espMqttClientTypes::MessageProperties& properties, const char* topic, const uint8_t* payload, size_t len, size_t index, size_t total)
+void NukiNetwork::onMqttDataReceivedCallback(const MqttMessageProperties& properties, const char* topic, const uint8_t* payload, size_t len, size_t index, size_t total)
 {
     static uint8_t value[800] = {0};
 
@@ -1020,7 +1020,7 @@ void NukiNetwork::onMqttDataReceivedCallback(const espMqttClientTypes::MessagePr
     _inst->onMqttDataReceived(properties, topic, value, complete, start, total);
 }
 
-void NukiNetwork::onMqttDataReceived(const espMqttClientTypes::MessageProperties& properties, const char* topic, const uint8_t* payload, size_t& len, size_t& index, size_t& total)
+void NukiNetwork::onMqttDataReceived(const MqttMessageProperties& properties, const char* topic, const uint8_t* payload, size_t& len, size_t& index, size_t& total)
 {
     if(_mqttConnectedTs == -1 || (millis() - _mqttConnectedTs < 2000))
     {
@@ -1316,7 +1316,7 @@ void NukiNetwork::onMqttDataReceived(const char* topic, byte* payload, const uns
     }
 }
 
-void NukiNetwork::parseGpioTopics(const espMqttClientTypes::MessageProperties &properties, const char *topic, const uint8_t *payload, size_t& len, size_t& index, size_t& total)
+void NukiNetwork::parseGpioTopics(const MqttMessageProperties &properties, const char *topic, const uint8_t *payload, size_t& len, size_t& index, size_t& total)
 {
     char gpioPath[250];
     buildMqttPath(gpioPath, {_lockPath.c_str(), mqtt_topic_gpio_prefix, mqtt_topic_gpio_pin});

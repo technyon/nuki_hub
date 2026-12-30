@@ -8,6 +8,8 @@ dependencies:
     
   espressif/libsodium: "^1.0.20~2"
 
+  espressif/mqtt: "1.2.0"
+
   espressif/esp_hosted:
     version: "2.12.13"
     rules:

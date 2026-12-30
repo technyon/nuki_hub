@@ -1,10 +1,11 @@
 #include "MqttLogger.h"
+#include "networkDevices/NetworkDevice.h"
 #include "esp_heap_caps.h"
 #include "esp_rom_serial_output.h"
 #include "TaskWake.h"
 
-MqttLogger::MqttLogger(MqttClient& client, const char* topic, MqttLoggerMode mode)
-    : _client(&client), _topic(topic), _mode(mode)
+MqttLogger::MqttLogger(NetworkDevice& device, const char* topic, MqttLoggerMode mode)
+    : _device(&device), _topic(topic), _mode(mode)
 {
     _lock = xSemaphoreCreateRecursiveMutex();
     _pending = xQueueCreate(64, sizeof(PendingLine));
@@ -117,7 +118,7 @@ void MqttLogger::sendLine()
 
 bool MqttLogger::queueForMqtt()
 {
-    if(_pending == nullptr || !_client->connected())
+    if(_pending == nullptr || !_device->mqttConnected())
     {
         return false;
     }
@@ -150,19 +151,19 @@ void MqttLogger::publishPending()
     PendingLine pending;
     while(xQueueReceive(_pending, &pending, 0) == pdTRUE)
     {
-        if(_client->connected())
+        if(_device->mqttConnected())
         {
-            _client->publish(_topic, 0, true, (const uint8_t*)pending.text, pending.length);
+            _device->mqttPublish(_topic, 0, true, (const uint8_t*)pending.text, pending.length);
         }
         free(pending.text);
     }
 
     uint32_t notPublished = _notPublished.exchange(0);
-    if(notPublished > 0 && _client->connected())
+    if(notPublished > 0 && _device->mqttConnected())
     {
         char notice[64];
         snprintf(notice, sizeof(notice), "%lu log lines were not published", (unsigned long)notPublished);
-        _client->publish(_topic, 0, true, notice);
+        _device->mqttPublish(_topic, 0, true, notice);
     }
 }
 
@@ -232,7 +233,7 @@ void MqttLogger::replayBacklog()
     {
         return;
     }
-    if(!_client->connected())
+    if(!_device->mqttConnected())
     {
         _backlogWasDisconnected = true;
         return;
@@ -253,7 +254,7 @@ void MqttLogger::replayBacklog()
 
     char line[MQTT_LOGGER_BACKLOG_LINE_LEN];
     snprintf(line, sizeof(line), "Replaying the last %u log lines after reconnect%s", count, dropped ? " (older lines were dropped)" : "");
-    _client->publish(_topic, 0, true, line);
+    _device->mqttPublish(_topic, 0, true, line);
     while(true)
     {
         portENTER_CRITICAL(&_backlogMux);
@@ -267,7 +268,7 @@ void MqttLogger::replayBacklog()
         _backlogHead = (_backlogHead + 1) % _backlogLines;
         _backlogCount--;
         portEXIT_CRITICAL(&_backlogMux);
-        _client->publish(_topic, 0, true, line);
+        _device->mqttPublish(_topic, 0, true, line);
     }
-    _client->publish(_topic, 0, true, "End of replayed log");
+    _device->mqttPublish(_topic, 0, true, "End of replayed log");
 }
