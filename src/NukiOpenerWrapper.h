@@ -232,6 +232,7 @@ private:
     std::atomic_bool _hasPendingFingerprintAction{false};
     bool _forceId = false;
     bool _hasConnected = false;
+    bool _mqttWasReady = false;
     uint _maxKeypadCodeCount = 0;
     uint _maxTimeControlEntryCount = 0;
     uint _maxAuthEntryCount = 0;

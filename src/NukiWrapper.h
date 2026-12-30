@@ -257,6 +257,7 @@ private:
     bool _isUltra = false;
     bool _isDebugging = false;
     bool _hasConnected = false;
+    bool _mqttWasReady = false;
     uint _maxKeypadCodeCount = 0;
     uint _maxTimeControlEntryCount = 0;
     uint _maxAuthEntryCount = 0;

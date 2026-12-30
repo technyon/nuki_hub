@@ -481,6 +481,14 @@ void NukiOpenerWrapper::update()
         _nextCachePublishTs = ts + 2000;
         publishKeypadCache();
     }
+    const bool mqttReady = _network->mqttConnectionState() == 2;
+    if(mqttReady && !_mqttWasReady && _hasConnected)
+    {
+        Log->println("MQTT connected, publishing the opener state again");
+        _network->republishState();
+        _nextLockStateUpdateTs = 0;
+    }
+    _mqttWasReady = mqttReady;
 
     if(_requestedUpdates != 0)
     {

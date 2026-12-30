@@ -20,6 +20,7 @@ public:
 
     void publishKeyTurnerState(const NukiOpener::OpenerState& keyTurnerState, const NukiOpener::OpenerState& lastKeyTurnerState);
     void publishAvailability(const bool available);
+    void republishState();
     void publishRing(const bool locked);
     const int64_t lastRingTs() const;
     const time_t lastRingTime() const;
