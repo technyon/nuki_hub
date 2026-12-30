@@ -619,6 +619,17 @@ void cbSyncTime(struct timeval *tv)
     timeSyncedLogPending = true;
 }
 
+void beginWebServers()
+{
+    for(PsychicHttpServer* server : {psychicServerRedirect, (PsychicHttpServer*)psychicSSLServer, psychicServer})
+    {
+        if(server != nullptr && !server->isRunning() && server->isConnected())
+        {
+            server->begin();
+        }
+    }
+}
+
 void startWebServer()
 {
     bool failed = true;
@@ -681,7 +692,6 @@ void startWebServer()
                         response->addHeader("Cache-Control", "no-cache");
                         return response->redirect(url.c_str());
                     });
-                    psychicServerRedirect->begin();
                     psychicSSLServer = new PsychicHttpsServer;
                     psychicSSLServer->ssl_config.httpd.max_open_sockets = lowMemoryMode() ? LOW_MEMORY_HTTPS_MAX_SOCKETS : 8;
                     psychicSSLServer->setCertificate(cert, key);
@@ -706,7 +716,6 @@ void startWebServer()
                     {
                         return response->redirect("/");
                     });
-                    psychicSSLServer->begin();
                     webSSLStarted = true;
                     failed = false;
                 }
@@ -735,9 +744,9 @@ void startWebServer()
         {
             return response->redirect("/");
         });
-        psychicServer->begin();
         webStarted = true;
     }
+    beginWebServers();
 }
 
 #ifndef NUKI_HUB_UPDATER
@@ -1108,6 +1117,7 @@ void processNetworkTask(const bool& firstRun)
     network->update();
     espDelayAck(50);
     bool connected = network->isConnected();
+    beginWebServers();
 
     initNetworkTask(connected, firstRun);
 
