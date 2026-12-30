@@ -48,6 +48,7 @@ set(SRCFILES
         ../lib/BleScanner/src/BleScanner.cpp
         ../src/MqttLogger.cpp
         ../src/util/NetworkUtil.cpp
+        ../src/util/Totp.cpp
         ../src/util/DuoAuth.cpp
         ../src/util/NukiRetryHandler.cpp
         ../src/enums/NetworkDeviceType.h
@@ -83,9 +84,6 @@ file(GLOB_RECURSE SRCFILESREC
         lib/espMqttClient/src/Packets/*.h
         lib/espMqttClient/src/Transport/*.cpp
         lib/espMqttClient/src/Transport/*.h
-        lib/Arduino-TOTP-RFC6238-generator/src/*.hpp
-        lib/Arduino-Base32-Decode/src/*.cpp
-        lib/Arduino-Base32-Decode/src/*.h
 )
 
 include_directories(
@@ -94,8 +92,6 @@ include_directories(
         ../lib/CRC16/src
         ../lib/nuki_ble/src
         ../lib/PsychicHttp/src
-        ../lib/Arduino-TOTP-RFC6238-generator/src
-        ../lib/Arduino-Base32-Decode/src
         ../src
 )
 

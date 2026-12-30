@@ -6,7 +6,7 @@
 #include "PreferencesKeys.h"
 #include "util/LowMemory.h"
 #include "util/DuoAuth.h"
-#include <TOTP-RC6236-generator.hpp>
+#include "util/Totp.h"
 
 ImportExport::ImportExport(Preferences *preferences)
     : _preferences(preferences)
@@ -294,23 +294,14 @@ bool ImportExport::checkTOTP(String* totpKey)
 
         _lastCodeCheck = espMillis();
 
-        String key(totpKey->c_str());
-
         time_t now;
         time(&now);
-        int totpTime = -60;
 
-        while (totpTime <= 60)
+        if(Totp::verify(_totpKey.c_str(), totpKey->c_str(), now))
         {
-            String key2(TOTP::currentOTP(now, _totpKey, 30, 6, totpTime)->c_str());
-
-            if(key.toInt() == key2.toInt())
-            {
-                _invalidCount = 0;
-                Log->println("Successful TOTP MFA Auth");
-                return true;
-            }
-            totpTime += 30;
+            _invalidCount = 0;
+            Log->println("Successful TOTP MFA Auth");
+            return true;
         }
         _invalidCount++;
         Log->println("Failed TOTP MFA Auth");
