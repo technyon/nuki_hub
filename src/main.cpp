@@ -1129,7 +1129,7 @@ void processNetworkTask(const bool& firstRun)
     drainMqttClientLog();
     if(mqttLogger != nullptr)
     {
-        mqttLogger->flushBacklog();
+        mqttLogger->flush();
     }
     updateWebSerial(connected);
     if(webCfgServer != nullptr)
